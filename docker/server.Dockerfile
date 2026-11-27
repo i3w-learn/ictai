@@ -8,6 +8,7 @@ COPY server/package.json server/
 RUN pnpm install --frozen-lockfile --filter @ict/server... --filter @ict/contracts
 COPY contracts contracts
 COPY server server
+COPY installer installer
 WORKDIR /app/server
 ENV ICT_DATA_DIR=/data
 EXPOSE 7700
