@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRAXIS Institute Server — how it works, and how to rebuild it</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d222b; --ink:#e7ebf0; --muted:#9aa5b1;
+    --line:#2a313c; --accent:#5aa9ff; --accent2:#7ee0b8; --warn:#ffb454; --bad:#ff6b6b;
+    --code:#0b0d11;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{display:grid;grid-template-columns:280px 1fr;max-width:1500px;margin:0 auto;}
+  nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;
+    padding:28px 20px;border-right:1px solid var(--line);background:var(--panel);}
+  nav h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+  nav a{display:block;color:var(--ink);text-decoration:none;padding:5px 10px;border-radius:7px;
+    font-size:14.5px;opacity:.86}
+  nav a:hover{background:var(--panel2);opacity:1}
+  nav .lead{font-weight:700;font-size:18px;margin:0 0 4px}
+  nav .sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+  main{padding:48px 56px 120px;min-width:0}
+  h1{font-size:34px;line-height:1.2;margin:0 0 6px}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);border-radius:999px;padding:3px 12px;font-size:12.5px;margin:2px 6px 2px 0}
+  h2.sec{font-size:25px;margin:54px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+  h3{font-size:19px;margin:30px 0 8px;color:#cfe3ff}
+  h4{font-size:16px;margin:20px 0 6px;color:var(--accent2)}
+  p,li{color:var(--ink)}
+  .muted{color:var(--muted)}
+  code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font:13.5px/1.5 "SFMono-Regular",Consolas,Menlo,monospace;color:#d7e3ff}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    overflow:auto;font:13px/1.55 "SFMono-Regular",Consolas,Menlo,monospace;color:#cdd7e3}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:16px 0}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:1100px){.g2,.g3{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}main{padding:30px 22px}}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  tr:hover td{background:var(--panel)}
+  .pill{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .ok{color:var(--accent2);border-color:#2b6b50}
+  .no{color:var(--bad);border-color:#7a3030}
+  .note{border-left:3px solid var(--accent);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .warnbox{border-left:3px solid var(--warn);background:#241d10;padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .risk{border-left:3px solid var(--bad);background:#241314;padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+  .kbd{font:12px monospace;background:#0b0d11;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+  .flow{counter-reset:step;list-style:none;padding:0}
+  .flow li{position:relative;padding:10px 0 10px 46px;border-bottom:1px dashed var(--line)}
+  .flow li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:10px;
+    width:30px;height:30px;border-radius:50%;background:var(--accent);color:#06101d;font-weight:700;
+    display:grid;place-items:center;font-size:14px}
+  .hdr{background:linear-gradient(135deg,#1a2a44,#171a21);border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:10px}
+  .lede{font-size:17px;color:#cdd9e6;max-width:70ch}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0}
+  .stat .b{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:120px}
+  .stat .n{font-size:26px;font-weight:700;color:var(--accent)}
+  .stat .l{font-size:12.5px;color:var(--muted)}
+  .foot{color:var(--muted);font-size:13px;margin-top:60px;border-top:1px solid var(--line);padding-top:18px}
+  a.inline{color:var(--accent)}
+  .two-col{columns:2;column-gap:28px}
+  @media(max-width:900px){.two-col{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <p class="lead">PRAXIS Institute Server</p>
+  <p class="sub">v1.1.0 · reverse-engineering notes</p>
+  <h2>Contents</h2>
+  <a href="#about">What this is</a>
+  <a href="#stack">The tech stack</a>
+  <a href="#startup">How it starts up</a>
+  <a href="#http">HTTP server</a>
+  <a href="#beacon">Discovery beacon (UDP)</a>
+  <a href="#db">Database</a>
+  <a href="#auth">Auth &amp; security</a>
+  <a href="#cloud">Cloud &amp; licensing</a>
+  <a href="#relay">Live classroom relay (WS)</a>
+  <a href="#devices">Devices &amp; lock</a>
+  <a href="#data">Data model</a>
+  <a href="#content">Content &amp; activities</a>
+  <a href="#teaching">Quizzes, work, reports</a>
+  <a href="#ai">AI features</a>
+  <a href="#walkthrough">End-to-end walkthrough</a>
+  <a href="#replica">How to build a replica</a>
+  <a href="#risks">Weaknesses &amp; gaps</a>
+  <a href="#method">How this was produced</a>
+</nav>
+<main>
+
+<div class="hdr">
+  <h1>PRAXIS Institute Server — how it works under the hood</h1>
+  <p class="lede">A full read of the installed program on this Windows PC: how it starts, how boards and tablets talk to it, where its data lives, what every part does — and what it would take to build your own equivalent.</p>
+  <div style="margin-top:14px">
+    <span class="tag">Electron + Fastify + SQLite</span>
+    <span class="tag">School LAN server</span>
+    <span class="tag">v1.1.0 · PRAXIS Technologies</span>
+    <span class="tag">Read-only analysis · nothing was run or changed</span>
+  </div>
+</div>
+
+<div class="stat">
+  <div class="b"><div class="n">4</div><div class="l">Windows processes</div></div>
+  <div class="b"><div class="n">~440 MB</div><div class="l">RAM at idle</div></div>
+  <div class="b"><div class="n">258</div><div class="l">HTTP API endpoints</div></div>
+  <div class="b"><div class="n">31</div><div class="l">route modules</div></div>
+  <div class="b"><div class="n">63</div><div class="l">database tables</div></div>
+  <div class="b"><div class="n">79</div><div class="l">starter activities</div></div>
+</div>
+
+<div class="note">
+This document describes a third-party product as observed on your own machine, so you can understand it and design a comparable system (your ICT app). It is a description of behaviour and architecture, not a copy of PRAXIS's source code. Short identifiers and field names are quoted; large code blocks are not.
+</div>
+
+<h2 class="sec" id="about">1 · What this is</h2>
+<p>PRAXIS Institute Server is a self-described <em>"on-premise server for a single institute"</em>. It runs on one Windows PC in a school and is the hub that classroom <strong>smart boards</strong>, <strong>teacher apps</strong>, <strong>student tablets/PCs</strong> and a <strong>parent portal</strong> connect to over the school's own network. It handles everything from the content library and live lessons to quizzes, attendance, report cards and analytics.</p>
+<p>It is the same product category as your ICT app, and it occupies the same two network ports (TCP 7700, UDP 7701). This PC also has the companion <strong>PRAXIS Teacher</strong> and <strong>PRAXIS Classroom</strong> apps installed.</p>
+
+<div class="card">
+<h4>PRAXIS vs. your ICT app — the shape</h4>
+<table>
+<tr><th>Dimension</th><th>PRAXIS</th><th>ICT (your app)</th></tr>
+<tr><td>Runs as</td><td>Tray app — only while a user is signed in</td><td>Windows service — runs with nobody signed in</td></tr>
+<tr><td>Built with</td><td>Electron (Chromium + Node)</td><td>Tauri</td></tr>
+<tr><td>Data location</td><td><code>%APPDATA%\PRAXIS Institute Server\data\</code></td><td><code>C:\ProgramData\ICT App\server\</code></td></tr>
+<tr><td>Internet</td><td>Uses it for licence, sync, content, AI lesson plans</td><td>Never</td></tr>
+<tr><td>Transport</td><td>Plain HTTP + WS (no TLS on the LAN)</td><td>HTTPS with pinned certificate</td></tr>
+<tr><td>Firewall</td><td>Rules on <em>all</em> profiles (Any)</td><td>Private networks only</td></tr>
+<tr><td>Ports</td><td>7700 / 7701</td><td>7700 / 7701 (same)</td></tr>
+</table>
+</div>
+
+<h2 class="sec" id="stack">2 · The technology stack</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Runtime &amp; framework</h4>
+<ul>
+<li><strong>Electron</strong> desktop shell — one 188 MB <code>.exe</code>, Chromium UI + Node.js backend in one package.</li>
+<li><strong>Fastify 5</strong> HTTP server, with <code>@fastify/cors</code>, <code>@fastify/multipart</code>, <code>@fastify/websocket</code>.</li>
+<li><strong>node-sqlite3-wasm</strong> — WebAssembly SQLite, chosen so nothing needs a native rebuild per platform.</li>
+<li><strong>bcryptjs</strong> (cost 10) for password hashing, <strong>zod</strong> for request validation, <strong>nanoid</strong>/<code>crypto.randomUUID</code> for IDs, <strong>fflate</strong> for zip handling.</li>
+</ul>
+<p class="muted">Note: <code>@fastify/static</code>, <code>electron-log</code> and <code>electron-store</code> are listed as dependencies but nothing in the compiled code uses them — dead dependencies.</p>
+</div>
+<div class="card">
+<h4>Process model (seen live)</h4>
+<table>
+<tr><th>Process</th><th>Job</th><th>RAM</th></tr>
+<tr><td>main</td><td>server: DB, API, network</td><td>129 MB</td></tr>
+<tr><td>gpu-process</td><td>window graphics</td><td>160 MB</td></tr>
+<tr><td>renderer</td><td>admin console (a web page)</td><td>95 MB</td></tr>
+<tr><td>utility</td><td>network/storage helper</td><td>59 MB</td></tr>
+</table>
+<p class="muted">Almost no CPU at idle. It had <strong>0 connected devices</strong> when observed — listening but unused.</p>
+</div>
+</div>
+
+<h2 class="sec" id="startup">3 · How it starts up</h2>
+<ol class="flow">
+<li><strong>Decide the data directory.</strong> If <code>PRAXIS_DATA_DIR</code> is set, data goes in <code>&lt;that&gt;\data</code>; otherwise <code>%APPDATA%\PRAXIS Institute Server\data</code> (per-user Roaming profile — not ProgramData).</li>
+<li><strong>Take the single-instance lock</strong> (<code>app.requestSingleInstanceLock()</code>). A second copy writes a line to <code>startup.log</code> and quits; the first copy restores and focuses its window. <span class="muted">This PC's log shows ~9 of these "already running" events, Oct–Nov — someone double-clicking the icon.</span></li>
+<li><strong>Open the database</strong>, run the analytics daily roll-up, and close any recordings orphaned by a crash. If any fails → write <code>startup.log</code>, show an error dialog naming the data path, quit.</li>
+<li><strong>Start the HTTP server.</strong> If the port is taken, it runs <code>netstat -ano</code> + <code>tasklist</code> to <em>name</em> the offending process, puts that in the dialog + log, and quits.</li>
+<li><strong>Create the window</strong> (unless <code>PRAXIS_HEADLESS=1</code>): a 460×300 frameless splash first, then the 1440×940 console window with <code>contextIsolation</code> on and <code>nodeIntegration</code> off.</li>
+<li><strong>Build the tray icon</strong> (in try/catch — failure is non-fatal since the port is already bound). Menu: status, LAN address+port, Open console, Sync now, Stop server and quit.</li>
+<li><strong>Start background jobs:</strong> first heartbeat at 10 s then every 15 min; first cloud sync at 45 s then every 60 min; analytics rollup every 15 min. All failures are swallowed.</li>
+<li><strong>Apply "start with Windows"</strong> (packaged build only) as an Electron login item with arg <code>--hidden</code>.</li>
+</ol>
+
+<div class="warnbox">
+<strong>It is a desktop app, not a Windows service.</strong> Auto-start is a per-user login item, so PRAXIS only runs <em>after someone signs in</em>. The code's own comments mention "starting with Windows at seven in the morning with nobody logged in" as a failure case they've hit. Also: the <code>--hidden</code> argument is registered but never actually read, so an auto-started copy likely still shows its window — the only real headless path is <code>PRAXIS_HEADLESS</code>. <em>Your ICT app runs as a true service — a genuine advantage.</em>
+</div>
+
+<p><strong>Closing the window</strong> doesn't quit: with <code>server.backgroundOnClose</code> on (default), the window hides and the server keeps running in the tray; off, a dialog asks whether to keep running or stop. <code>before-quit</code> clears timers, closes the server (sweep, beacon, Fastify) and closes the database.</p>
+
+<h2 class="sec" id="http">4 · HTTP server</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Setup</h4>
+<ul>
+<li>Fastify with <code>logger:false</code>, <code>bodyLimit</code> 512 MB, <code>trustProxy:true</code>.</li>
+<li><strong>Plain HTTP, no TLS anywhere.</strong> Binds <code>0.0.0.0</code> on <code>PRAXIS_PORT</code> (default 7700).</li>
+<li>CORS reflects any origin (<code>origin:true, credentials:true</code>).</li>
+<li>Multipart: 512 MB/file, max 20 files.</li>
+<li>Custom JSON parser: empty body + JSON type → <code>{}</code> instead of a 400.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Per-request hooks (in order)</h4>
+<ol>
+<li><code>beacon.noteCaller(ip)</code> — remembers which IPs connected (diagnostic).</li>
+<li>Resolve the token: <code>Authorization: Bearer</code>, or <code>?token=</code> on <strong>GET only</strong> (for file viewers &amp; WebSocket).</li>
+<li>Fence family sign-ins: a guardian gets 403 everywhere except <code>/api/family/*</code> and logout.</li>
+<li><strong>Licence gate:</strong> every path except <code>/api/server/*</code>, <code>/api/auth/*</code>, <code>/api/activation/*</code>, <code>/health</code> returns 503 <code>NOT_ACTIVATED</code> or <code>LOCKED</code> when the licence is off.</li>
+</ol>
+</div>
+</div>
+<p><strong>Logging:</strong> no structured logging — just <code>console</code> to stderr, plus <code>startup.log</code> for startup failures. Everything that matters is written to an <code>audit_log</code> table instead (admin-readable at <code>GET /api/server/audit</code>). <code>GET /health</code> (no auth) exposes status, institute name, <code>serverId</code>, LAN addresses and time.</p>
+
+<h2 class="sec" id="beacon">5 · Discovery beacon (UDP 7701)</h2>
+<p>This is how a board finds its school without anyone typing an IP. It's a simple request/response on a <code>udp4</code> socket (<code>reuseAddr</code>, <code>setBroadcast(true)</code>), bound to 7701.</p>
+<div class="grid g2">
+<div class="card">
+<h4>Request (from a device)</h4>
+<pre>PRAXIS-WHERE-IS-MY-SCHOOL</pre>
+<p class="muted">A bare UTF-8 string, broadcast across the LAN. Anything else is ignored. There is no periodic advert — the server only answers when asked.</p>
+</div>
+<div class="card">
+<h4>Response (unicast JSON back to sender)</h4>
+<pre>{
+  "praxis": "institute-server",
+  "port": 7700,
+  "serverId": "...", "instituteCode": "...",
+  "institute": "St. Example School",
+  "activated": true, "operational": true,
+  "addresses": ["192.168.1.51", ...]
+}</pre>
+<p class="muted"><code>addresses</code> lists every real IPv4 (virtual adapters — Hyper-V, WSL, VMware, Docker, Tailscale… — sorted last; 169.254 dropped).</p>
+</div>
+</div>
+<p>Devices remember a server's <strong>identity</strong> (<code>serverId</code>/<code>instituteCode</code>), not its IP, and try each advertised address. The beacon always answers — even before activation — so a board can learn "not activated yet". It also keeps an in-memory <code>seekers</code> map; IPs that ask repeatedly but never connect over TCP are reported as probably being <em>blocked by AP isolation</em> on the router — a nice diagnostic.</p>
+
+<h2 class="sec" id="db">6 · Database</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Engine &amp; file</h4>
+<ul>
+<li><code>node-sqlite3-wasm</code>, one connection per process. File: <code>&lt;data&gt;\praxis-institute.db</code> (~2 MB here).</li>
+<li>Only pragma set: <code>foreign_keys = ON</code>. <strong>No WAL, no busy_timeout, no synchronous tuning</strong> — default rollback-journal mode.</li>
+<li>One-writer safety comes from the single-instance lock + Node's single thread. <code>transaction(fn)</code> is a synchronous BEGIN/COMMIT with ROLLBACK on throw.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Schema &amp; migrations</h4>
+<ul>
+<li>No version table. <code>schema.sql</code> is split by a hand-written statement scanner; all <code>CREATE TABLE IF NOT EXISTS</code> run, then a hard-coded list of <code>ALTER TABLE ADD COLUMN</code> upgrades (only if the column is missing), then indexes.</li>
+<li><code>assertSchemaApplied</code> refuses to start if a declared table is missing.</li>
+<li>Subfolders of the data dir: <code>content/</code>, <code>releases/</code>, <code>photos/</code>.</li>
+<li><strong>No backup mechanism exists in the code.</strong></li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec" id="auth">7 · Authentication &amp; security</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Principals &amp; sessions</h4>
+<ul>
+<li>Five kinds: <code>admin</code>, <code>staff</code>, <code>student</code>, <code>device</code>, <code>guardian</code>.</li>
+<li>Tokens: 32 random bytes, base64url, opaque. Only the <strong>sha256</strong> is stored in <code>sessions.token_hash</code> with ip, UA, expiry.</li>
+<li>Every request re-reads the user row, so a deactivated account loses HTTP access immediately.</li>
+<li>Passwords: bcryptjs cost 10. Admin password change requires ≥10 chars.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Session lifetimes</h4>
+<table>
+<tr><td>Admin / staff / student</td><td>1 day</td></tr>
+<tr><td>Guardian (family)</td><td>7 days</td></tr>
+<tr><td>Device</td><td class="no">3650 days (10 years)</td></tr>
+</table>
+<p class="muted">The <code>security</code> settings (<code>sessionHours</code>, <code>lockAfterFailedAttempts</code>, <code>minPasswordLength</code>) exist as defaults but are <strong>not enforced</strong> by the code.</p>
+</div>
+</div>
+
+<h4>Device activation &amp; keys</h4>
+<ul>
+<li>Key format <code>PRXD-XXXX-XXXX</code> (ambiguous characters removed). Matching ignores case, dashes, spaces.</li>
+<li>A MAC mismatch is <strong>only audited, not refused</strong>. On activation the device gets a 10-year token and is marked <code>dirty</code> for cloud sync.</li>
+<li><strong>Rekey</strong> (admin): new key, all device sessions revoked, status back to <code>pending</code>.</li>
+<li>Activation keys are stored in plain text and sent up to the cloud on sync.</li>
+</ul>
+
+<div class="risk">
+<strong>Security gaps worth noting (contrast with your HTTPS-pinned design):</strong>
+<ul style="margin:6px 0 0">
+<li>No TLS on the LAN; cloud traffic is plain <code>http://</code> too (their own comment admits licence tokens cross the internet in the clear).</li>
+<li>CORS reflects any origin; tokens accepted in the URL query string (<code>?token=</code>).</li>
+<li><strong>No rate limiting / lockout on admin, staff or student password login</strong> (only the cloud sync-account route is limited). Failed admin logins are merely audited.</li>
+<li><code>clientIp</code> trusts <code>X-Forwarded-For</code> + <code>trustProxy</code> → a client can spoof its IP.</li>
+<li><code>POST /api/server/activate</code> and <code>/reactivate</code> need <strong>no sign-in</strong> — anyone on the LAN could activate an un-activated server first.</li>
+<li>Student PINs and guardian PINs are stored and compared as <strong>plain text</strong>.</li>
+</ul>
+</div>
+
+<h4>Machine identity</h4>
+<p><code>primaryMac()</code> scores each NIC (+points for having IPv4, not looking virtual, a real-looking name, a universally-administered MAC). <code>machineIdentity()</code> returns MAC, hostname, OS, CPU, cores, RAM, LAN IP and a local <code>machineId = sha256(mac|hostname|cpuModel)</code>. The cloud issues its own salted <code>machineId</code> at activation. A hardware check warns under 8 GB RAM / 4 cores.</p>
+
+<h2 class="sec" id="cloud">8 · Cloud &amp; licensing</h2>
+<p>The one part that needs the internet. Default cloud URL is a bare IP over plain HTTP (overridable by <code>PRAXIS_CLOUD_URL</code>); 20 s timeout per request. All endpoints under <code>/api/v1/activation/</code>:</p>
+<table>
+<tr><th>Call</th><th>Auth</th><th>Up</th><th>Down</th></tr>
+<tr><td><strong>activate</strong></td><td>none</td><td>licence key, MAC, hostname, OS, app version, CPU/cores/RAM, LAN addr+port</td><td>server token+id, institute, subscription, academics, admin (incl. bcrypt hash), content manifest</td></tr>
+<tr><td><strong>heartbeat</strong> (~15 min)</td><td>server token</td><td>machineId, app version, counts (students/staff/devices/content/storage)</td><td><code>operational</code>, reason, subscription</td></tr>
+<tr><td><strong>sync</strong> (~60 min)</td><td>server token</td><td>content cursor, dirty devices (keys, MACs, serials), dirty daily_stats</td><td>academics, admin, content added/revoked, games list, releases</td></tr>
+<tr><td><strong>content/:id</strong></td><td>token + machineId</td><td>—</td><td>files, one at a time, sha256-checked</td></tr>
+</table>
+<div class="note">
+<strong>Offline behaviour:</strong> a network failure <em>never</em> causes lockdown — heartbeat/sync fail silently and the school keeps working on its last state. <strong>Activation is the only call that truly needs the internet.</strong> But an HTTP 401 or <code>operational:false</code> from a successful heartbeat/sync <em>does</em> trigger lockdown (503 on everything but server/auth/activation/health) until a later good heartbeat lifts it. <em>This cloud-licence model is the opposite of your no-internet-ever constraint.</em>
+</div>
+<p><strong>Firewall route</strong> (<code>POST /api/server/firewall/allow</code>, admin): runs PowerShell <code>Start-Process … -Verb RunAs</code> to invoke <code>netsh advfirewall</code> (one UAC prompt), adding rules named "PRAXIS Institute Server", <strong>profile=any</strong>, for the exe + TCP 7700 + UDP 7701. It reads rule state back with <code>netsh … show rule</code>, cached 60 s. <strong>Updates:</strong> releases are fetched once to <code>releases\</code> (sha256-checked), then served to devices over the LAN with HTTP Range/206 resume; devices poll <code>/api/updates/check</code>; nothing installs silently.</p>
+
+<h2 class="sec" id="relay">9 · Live classroom relay (WebSocket <code>/ws</code>)</h2>
+<p>The heart of the product (the relay route is ~106 KB of code). The whole live-lesson experience runs here.</p>
+<div class="grid g2">
+<div class="card">
+<h4>Connect &amp; registry</h4>
+<ul>
+<li>Client connects to <code>/ws?token=…</code> (browsers can't set WS headers, so the token is in the query).</li>
+<li>Principal resolved <strong>once at connect</strong> — revoking a token later does <em>not</em> close an open socket.</li>
+<li>All state is in-memory: <code>connections</code> (connId → socket/principal/sessionId), <code>rooms</code> (sessionId → connIds), <code>watchers</code>, <code>studentWatchers</code>, plus per-session replay state (ink grants, running cast/playlist/split/whiteboard).</li>
+</ul>
+</div>
+<div class="card">
+<h4>Envelope &amp; delivery</h4>
+<ul>
+<li>JSON objects with a <code>type</code> string. No sequence numbers or acks (except <code>command.ack</code>).</li>
+<li>Two payload conventions coexist: the web console nests under <code>payload</code>; Flutter clients spread fields at top level.</li>
+<li><code>broadcast(sessionId, msg, exclude)</code> → everyone in the room (and records the event if recording is on). <code>pushToDevice</code> → a board's sockets.</li>
+<li>Heartbeat is client-driven (<code>ping</code>/<code>pong</code>); no server ping timer. Reconnection is stateless — reconnect and re-send <code>session.attach</code>, server replays room state.</li>
+</ul>
+</div>
+</div>
+
+<h4>Client → server message types</h4>
+<div class="two-col">
+<ul>
+<li><code>session.attach</code> — join a room, get state replay</li>
+<li><code>board.open</code> / <code>board.activity</code> — board announces wall content</li>
+<li><code>annotate.request/decide/revokeAll</code> — pen grants</li>
+<li><code>annotate.stroke/undo/clear</code> — ink (points as page fractions)</li>
+<li><code>state.push</code> — generic host state (slide, page)</li>
+<li><code>cast.frame</code> — screen/camera frame (≤~700 KB, never recorded)</li>
+<li><code>view.watch/unwatch</code> + <code>view.frame</code> — office watches a panel</li>
+<li><code>watch.student</code> + <code>screen.frame</code> — teacher watches a pupil (3 fps cap)</li>
+<li><code>answer.submit</code> — student answer → host only</li>
+<li><code>screen.report</code> — board reports current screen</li>
+<li><code>command.ack</code> — device acks a queued command</li>
+<li><code>ping</code> → <code>pong</code></li>
+</ul>
+</div>
+
+<h4>Live session lifecycle (HTTP)</h4>
+<ul>
+<li><code>GET /api/relay/bootstrap</code> — role-specific startup bundle (device record + active session + lock policy; staff get assignments + boards; students get enrolments + content shelf).</li>
+<li><code>POST /api/relay/sessions</code> — create/join. One running session per board and per teacher; a 6-char pairing code (no I/O/0/1).</li>
+<li><code>GET /sessions/mine</code> — students find their lesson by enrolment; or <code>POST /sessions/join {pairingCode}</code>.</li>
+<li><code>POST /sessions/:id/open</code> (content), <code>/playlist</code>, <code>/split</code>, <code>/room</code> (scene/page/play/pause/whiteboard), <code>/cast</code>, <code>/activity</code>, <code>/end</code>.</li>
+</ul>
+<p class="muted"><strong>Design rule:</strong> the board is the host and single source of truth — the teacher <em>asks</em>, the board renders and re-announces. Ending a lesson clears all room memory, stops recording, and deletes files that were shared only into that lesson.</p>
+
+<h2 class="sec" id="devices">10 · Devices &amp; lock</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Devices</h4>
+<ul>
+<li>Kinds: <code>smart_board</code>, <code>teacher_tablet</code>, <code>student_tablet</code>, <code>desktop</code>, <code>kiosk</code>. Statuses: pending/active/suspended/retired.</li>
+<li>Admin creates up to 50 at once, each with an activation key.</li>
+<li>Class mapping: a primary grade/section plus <code>device_grades</code> for shared rooms (drives session defaults, which notices a board sees, which teacher may drive it).</li>
+<li><strong>Command queue</strong> (<code>device_commands</code>): pushed over WS if online, else handed back on the next <code>POST /api/devices/state</code> poll; acked via WS or HTTP. <strong>No TTL / cleanup</strong> — unacked commands repeat forever.</li>
+<li>Commands: <code>refresh, reload_content, blank_screen, wake_screen, message, restart_app, end_session</code>, plus <code>lock_screen/unlock_screen</code>.</li>
+<li><strong>Live control</strong> (not queued): open/close/next/previous/page/play/pause/seek/whiteboard — pushed instantly; 409 if offline (so a page never turns 20 min late).</li>
+</ul>
+</div>
+<div class="card">
+<h4>Lock</h4>
+<ul>
+<li>Policy in settings namespace <code>lock</code>: <code>enabled</code>, <code>autoLockMinutes</code> (0=never), <code>codeHash</code>, <code>recoveryHash</code>.</li>
+<li>Lock one board, or <code>POST /api/lock/all</code> for every active device.</li>
+<li>Unlock at the panel checks lock code then recovery code; 5 failures → exponential wait (1,2,4…32 min).</li>
+<li><strong>Enforcement is entirely client-side</strong> (a full-screen lock UI). The server stores <code>devices.locked</code> as truth but does not block a locked device's API/WS.</li>
+<li>Boards receive the policy in bootstrap, so they come up locked after power-on.</li>
+</ul>
+</div>
+</div>
+<h4>Enrolment</h4>
+<p>One-time codes: per child or per class, <strong>6 digits</strong>, last 60 min, single-use. Redeem (no auth) with code + a chosen 4–6 digit PIN (trivial PINs rejected). Sign in with admission no. + PIN; 5 wrong tries → 10 min lock. <strong>PINs stored plain-text.</strong></p>
+<h4>Recordings</h4>
+<p><strong>Only relay <em>events</em> are recorded, never video or screen frames.</strong> A KEEP-list of message types (board.open, state.push, playlist.at, quiz.*, whiteboard.page, split.set, activity.open, cast start/stop, roster.*, session.ended) is written to <code>recording_events</code> with millisecond offsets, for client-side replay. <code>cast.frame</code> and <code>annotate.*</code> are explicitly not kept.</p>
+
+<h2 class="sec" id="data">11 · Data model (63 tables)</h2>
+<p><strong>Conventions:</strong> TEXT primary keys from <code>crypto.randomUUID()</code> almost everywhere (a few singleton/composite keys). Timestamps are TEXT (a mix of SQLite <code>datetime('now')</code> UTC and JS ISO strings). <strong>No soft delete</strong> — status columns + FK cascades. Multi-language via a <code>languages</code> table + locale-keyed text objects in activity packages.</p>
+<div class="grid g3">
+<div class="card"><h4>Install / licence / auth</h4><p class="muted">meta, activation (single licence row), admins, sessions, settings</p></div>
+<div class="card"><h4>Academics</h4><p class="muted">grades, subjects, grade_subjects, languages, sections, timetable_periods (grades/subjects/langs are read-only, synced from cloud)</p></div>
+<div class="card"><h4>People</h4><p class="muted">students, student_enrolments (multi-class), student_subjects, enrolment_codes, staff, staff_assignments (teacher×grade×section×subject matrix), messages</p></div>
+<div class="card"><h4>Devices &amp; live class</h4><p class="muted">devices, device_grades, device_commands, device_pins, sessions_live, session_participants, whiteboards(+pages), recordings(+events), study_rooms(+members), app_releases, notices(+targets)</p></div>
+<div class="card"><h4>Content library</h4><p class="muted">content, content_assets, content_targets, content_notes, content_progress, assignment_references</p></div>
+<div class="card"><h4>Classroom activities</h4><p class="muted">quizzes(+questions/options/runs/run_teams/responses), activities(+targets/runs), external_activities(+runs), planned_lessons</p></div>
+<div class="card"><h4>Organising &amp; work</h4><p class="muted">playlists(+items), learning_paths(+steps), timetable_entries, assignments, submissions</p></div>
+<div class="card"><h4>Records &amp; analytics</h4><p class="muted">attendance (per-period, signed), activity_log (raw events), daily_stats (the only data synced to cloud), audit_log, report_cards</p></div>
+</div>
+
+<h2 class="sec" id="content">12 · Content &amp; activities</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Content library</h4>
+<ul>
+<li>Upload (staff/admin, multipart): 512 MB/file, 20 files/request. Any extension accepted; an <code>OPENABLE_EXTENSIONS</code> list decides what apps can display, <code>KIND_BY_EXT</code> sets the kind.</li>
+<li>Stored flat as <code>content\&lt;uuid&gt;.&lt;ext&gt;</code> with name, MIME, size, sha256 in the row. <strong>No thumbnails anywhere.</strong></li>
+<li>Visibility: <code>shelf</code> (library), <code>session</code> (lesson-only, auto-deleted ~1 h after), <code>attached</code> (assignment files, pupils only).</li>
+<li>Targeting via item fields + <code>content_targets</code> rows. Tags are a JSON array, filtered with LIKE. Links (YouTube/web) are stored as content rows with <code>file_ext='url'</code>.</li>
+<li>Delivery streams with a single HTTP Range; progress tracked in <code>content_progress</code> ("resume where the room stopped").</li>
+</ul>
+</div>
+<div class="card">
+<h4>Activity packages (.praxis)</h4>
+<ul>
+<li>A zip with <code>manifest.json</code> + <code>activity.json</code> (+ optional assets). Max 80 MB; no <code>..</code>/absolute paths; <code>format: praxis.activity/1</code>; asset sha256 checked.</li>
+<li>Manifest: id, version, title/description as locale maps, target grades, subject, stage, <code>estimatedSeconds</code>, <code>mode</code> (autonomous / teacher_led), <code>requires</code> {audio,video,camera}.</li>
+<li><strong>Scene graph</strong> in <code>activity.json</code>: a linear chain of scenes. Kinds seen across 79 packs: <code>story</code> (160), <code>question</code> (145), <code>match</code> (60), <code>sort</code> (48), <code>order</code> (39). Gates: none, or "answer correctly in 3 attempts then reveal". The player lives in the board/tablet apps, not the server.</li>
+<li>Results: one summary row per run in <code>activity_runs</code> (score, correct/wrong, duration). Tap-by-tap stays on the device.</li>
+<li><strong>External activities</strong> = outside apps (Unity/APK/Windows/web), launched with a one-run token (90 min), score posted back — needs an active licence.</li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec" id="teaching">13 · Quizzes, work &amp; reports</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Quizzes</h4>
+<ul>
+<li>Kinds: quiz/poll/survey. Question kinds: single, multiple, truefalse, short. Per-question points, optional timer, explanation, image.</li>
+<li><strong>Live run:</strong> start → <code>quiz.started</code> (answers withheld); students <code>answer.submit</code>; <code>quiz.progress</code> shows vote counts (never names); teacher advances → <code>quiz.question</code>; end → <code>quiz.finished</code>.</li>
+<li><strong>Team race:</strong> 2–6 teams, participants dealt round-robin, <code>race.standings</code> after each answer (team correct ↓ then total ms ↑).</li>
+<li><strong>Self-paced:</strong> all questions at once, one attempt, server scores on <code>/finish</code>.</li>
+<li>Countdown runs on the board; the server doesn't enforce it.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Assignments &amp; learning</h4>
+<ul>
+<li>Assignments: task / quiz / reading, with due date, points, late policy. Pupils open then submit text / drawing / file; teachers mark + return; portfolio per pupil.</li>
+<li>Learning paths: ordered steps (content/quiz/activity/note); progress derived from <code>content_progress</code>+<code>activity_log</code>, never stored; auto-<code>/suggest</code> a draft from a chapter's material.</li>
+<li>Planner: lessons by date+period or time, with one-shot reminders (polled). Playlists: ordered content/YouTube/video. Timetable: periods + clash-checked bookings.</li>
+<li>Attendance: office day-register + per-period register signed with the teacher's password.</li>
+</ul>
+</div>
+</div>
+<h4>Report cards</h4>
+<p>Built per active child per term into a frozen <code>facts</code> JSON: attendance % (present+late), per-subject work (set/done/late/marked + average %), activities played/finished + score %, strongest 2 subjects and the weakest. <strong>Percentages only — no letter grades, no quiz results.</strong> Numbers are stored language-neutral; the app writes the sentences in the family's language. Publish makes them visible in the parent portal, which tracks whether each was opened.</p>
+<h4>Family portal</h4>
+<p>Login = admission number + a 6-digit guardian PIN (5 wrong → 15 min lock). Parents see the child's classes, 30-day attendance %, work summary, unread messages, published report cards, and can reply to messages and set the family's reading language. <span class="muted">(Guardian PIN stored plain-text.)</span></p>
+
+<h2 class="sec" id="ai">14 · AI features</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Lesson plan — cloud, needs internet</h4>
+<ul>
+<li>Calls <code>POST ${PRAXIS_AI_URL}/v1/lesson-plan</code> (12 s timeout). With no URL set → "not configured".</li>
+<li>Sends only: topic, class number, minutes, up to 8 shelf titles, locale. <strong>Nothing about pupils or the school's identity.</strong></li>
+<li>Returns stages, resources, an "adds up" check, model name, a verdict.</li>
+<li><strong>Cannot work on an offline LAN</strong> — there is no local model and no model files.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Next steps — fully local, no model</h4>
+<ul>
+<li>Pure arithmetic over marked submissions + live quiz answers, per subject.</li>
+<li>Correct share ≥ 0.8 → "secure"; &lt; 0.6 → "revise"; between → "practise".</li>
+<li>Returns up to 3 steps weakest-first, plus one "stretch" topic.</li>
+<li>Works with no internet — it's just maths, not a language model.</li>
+</ul>
+</div>
+</div>
+<p class="note">Interesting contrast with your ICT app, which ships an actual local Gemma model + llama.cpp for offline AI. PRAXIS's "AI" is either a cloud call (impossible in your no-internet lab) or simple statistics relabelled as AI.</p>
+
+<h2 class="sec" id="walkthrough">15 · End-to-end: a teacher casts a PDF, pupils follow</h2>
+<ol class="flow">
+<li><strong>Board powers on</strong> → <code>GET /api/relay/bootstrap</code> (device token) → gets record, active session, lock policy → opens <code>ws://server/ws?token=…</code>, gets <code>connected</code>, starts <code>ping</code> + <code>POST /api/devices/state</code> (which hands back any queued commands to ack).</li>
+<li><strong>Teacher signs in</strong> → bootstrap returns her assignments + boards → <code>POST /api/relay/sessions {deviceId, gradeId, subjectId}</code> → creates/joins the session, returns <code>sessionId</code> + <code>pairingCode</code>.</li>
+<li><strong>Teacher opens WS</strong> → <code>session.attach</code> → gets <code>session.attached</code> + replayed state; room gets <code>roster.update</code>.</li>
+<li><strong>Pupils sign in</strong> (<code>POST /api/auth/student/pin</code>) → bootstrap → find lesson via <code>/sessions/mine</code> or type the code into <code>/sessions/join</code> → open WS → <code>session.attach</code>.</li>
+<li><strong>Teacher opens the PDF</strong> → <code>POST /sessions/:id/open {contentId}</code> → server broadcasts <code>board.open</code> + pushes to the board. Each pupil PC downloads the file by id (<code>?token=</code> GET) and shows it; the board renders and sends <code>screen.report</code>, which reaches the teacher as <code>board.screen</code>.</li>
+<li><strong>Turning pages</strong> → board/teacher sends <code>state.push {slide:n}</code>, rebroadcast to the room. (Or <code>POST /api/devices/:id/control {next}</code> pushes <code>device.control</code> to the board.)</li>
+<li><strong>Casting her own screen</strong> → <code>POST /sessions/:id/cast {state:on}</code> → <code>cast.start</code>; her app streams <code>cast.frame</code> (base64 JPEG, ≤~700 KB) rebroadcast to board + PCs, never recorded.</li>
+<li><strong>Checking work</strong> → pupils request the pen (<code>annotate.request</code>); she can watch a pupil's PC (<code>watch.student</code> → rate-limited <code>screen.frame</code>).</li>
+<li><strong>End</strong> → <code>POST /sessions/:id/end</code> → <code>session.ended</code>, room memory cleared, recording stopped, lesson-only files deleted; sockets close, <code>roster.left</code> broadcast.</li>
+</ol>
+
+<h2 class="sec" id="replica">16 · If you wanted to build a replica</h2>
+<p>You already are — this is exactly the territory your ICT app covers. Here's the minimum architecture that reproduces PRAXIS's behaviour, framed against your Windows-first, no-internet design.</p>
+
+<div class="card">
+<h4>Core pieces you'd need</h4>
+<table>
+<tr><th>Piece</th><th>What PRAXIS does</th><th>Recommendation for a replica</th></tr>
+<tr><td>Process host</td><td>Electron tray app, needs a signed-in user</td><td><strong>Keep your Windows service</strong> — survives reboots with nobody logged in. Clear win.</td></tr>
+<tr><td>HTTP + WS server</td><td>Fastify + @fastify/websocket on 7700</td><td>Any embeddable HTTP+WS server; one process, one port.</td></tr>
+<tr><td>Discovery</td><td>UDP 7701, bare request string → unicast JSON with identity + all IPv4s</td><td>Same pattern. Advertise identity, not just IP; list every real adapter.</td></tr>
+<tr><td>Database</td><td>SQLite, one connection, FK on, no WAL</td><td>SQLite — but <strong>do turn on WAL + busy_timeout</strong>, and add a backup/copy routine (PRAXIS has neither).</td></tr>
+<tr><td>Auth</td><td>Opaque bearer tokens (sha256 stored), bcrypt cost 10, 5 principal kinds</td><td>Same model. <strong>Add login rate-limiting</strong> and <strong>hash PINs</strong> — PRAXIS does neither.</td></tr>
+<tr><td>Transport security</td><td>Plain HTTP, CORS=*</td><td><strong>Your HTTPS + pinned cert is better.</strong> Keep it.</td></tr>
+<tr><td>Live relay</td><td>In-memory rooms, replay state on reconnect, board = source of truth</td><td>The crucial design idea: the board hosts and re-announces; the server just fans out. Copy this.</td></tr>
+<tr><td>Device commands</td><td>Queue + online-push, polled on state report</td><td>Same, but <strong>add a TTL/cleanup</strong> (PRAXIS commands never expire).</td></tr>
+<tr><td>Content</td><td>Flat <code>&lt;uuid&gt;.&lt;ext&gt;</code> files, Range streaming, sha256</td><td>Same. Consider generating thumbnails (PRAXIS has none).</td></tr>
+<tr><td>Activities</td><td>Zip (<code>.praxis</code>) = manifest + a linear scene graph; player in the client</td><td>A small, well-specified package format + a client player is the whole trick. 5 scene kinds cover a lot.</td></tr>
+<tr><td>Licensing/cloud</td><td>Cloud activation, heartbeat lockdown, content sync</td><td><strong>Drop it</strong> — your lab has no internet and your server mustn't depend on it. This is PRAXIS's biggest misfit for your constraints.</td></tr>
+<tr><td>AI</td><td>Cloud lesson-plan + local arithmetic "next steps"</td><td><strong>Your local Gemma/llama.cpp is genuinely offline AI</strong> — a real differentiator.</td></tr>
+</table>
+</div>
+
+<div class="note">
+<strong>The three ideas worth borrowing:</strong>
+<ol style="margin:6px 0 0">
+<li><em>The board is the single source of truth.</em> The teacher's app only asks; the board renders and re-announces. This keeps every screen consistent with almost no server logic.</li>
+<li><em>Record events, not video.</em> A lesson replay is just a timestamped stream of relay messages — tiny, and it plays back in the same client that drew it live.</li>
+<li><em>Identity-based discovery.</em> Devices remember a <code>serverId</code>, not an IP, so the server can move and a hand-typed address can be corrected from <code>/health</code>.</li>
+</ol>
+</div>
+
+<h2 class="sec" id="risks">17 · Weaknesses &amp; gaps in PRAXIS</h2>
+<div class="grid g2">
+<div class="card">
+<h4>Security</h4>
+<ul>
+<li>No TLS on the LAN; plain-HTTP to the cloud.</li>
+<li>CORS reflects any origin; tokens in the URL query.</li>
+<li>No login rate-limiting; <code>X-Forwarded-For</code> IP spoofable.</li>
+<li>Activate/reactivate need no sign-in.</li>
+<li>Student &amp; guardian PINs stored plain-text.</li>
+<li>Device tokens last 10 years; revoking a token doesn't drop an open WebSocket.</li>
+<li>No membership check on <code>session.attach</code> — any authenticated user who knows a sessionId joins the room's broadcasts.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Robustness / ops</h4>
+<ul>
+<li>Not a service — depends on a signed-in user.</li>
+<li><code>--hidden</code> arg is ignored; the <code>security</code> settings aren't enforced.</li>
+<li>No WAL and no database backups.</li>
+<li><code>device_commands</code> never expire or get cleaned up.</li>
+<li>A board in a session can receive some messages twice (broadcast + push).</li>
+<li>Firewall rules opened on <em>all</em> profiles (Any), not just Private.</li>
+<li>Lesson-plan AI can't work in a no-internet lab.</li>
+</ul>
+</div>
+</div>
+
+<h2 class="sec" id="method">18 · How this was produced</h2>
+<p>Everything above comes from reading the installed program's files on this PC and observing its running processes — <strong>nothing was executed or modified, and no network requests were made.</strong></p>
+<ul>
+<li>The program is an Electron app; its code lives in <code>resources\app.asar</code> (an archive). It was unpacked read-only to a temporary folder and its compiled JavaScript read directly.</li>
+<li>Live process, port, memory and firewall facts came from Windows tools (<code>Get-Process</code>, <code>Get-NetTCPConnection</code>, <code>netsh</code> read-only queries) and the app's own <code>startup.log</code>.</li>
+<li>The 63-table schema, 258 endpoints and activity format were read from the bundled <code>schema.sql</code>, route files and sample <code>.praxis</code> packages.</li>
+</ul>
+<p class="muted">Source file: this document is saved at <code>C:\Users\zpsch\OneDrive\Documents\PRAXIS-Institute-Server-reverse-engineering.html</code>.</p>
+
+<div class="foot">
+Generated as a private local reference for understanding the PRAXIS product on your own machine while building the ICT app. All product names belong to their owners. Observations reflect version 1.1.0 as installed on this PC on 2026-12-03; identifiers are quoted only as needed to describe behaviour.
+</div>
+
+</main>
+</div>
+</body>
+</html>
