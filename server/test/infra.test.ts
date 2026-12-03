@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { createSocket } from 'node:dgram';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { migrate, openDb } from '../src/infra/db/index.js';
 import { migrations } from '../src/infra/db/migrations.js';
-import { acquireSingleInstance } from '../src/infra/lock.js';
+import { acquireSingleInstance, systemProbe, type ProcessProbe } from '../src/infra/lock.js';
 import { lanAddresses } from '../src/infra/net/addresses.js';
 import { startBeacon } from '../src/infra/net/beacon.js';
 import { loadOrCreateTls } from '../src/infra/net/tls.js';
@@ -78,23 +79,92 @@ describe('migrations', () => {
 });
 
 describe('single-instance lock', () => {
-  it('refuses while another live process holds it and allows one after release', () => {
-    const file = join(tmp(), 'server.lock');
-    const release = acquireSingleInstance(file);
+  const BOOT = 1_800_000_000;
+  // A pretend PC: we are pid 100; `others` are the other processes running and their programs.
+  const probe = (others: Record<number, string>, bootedAt = BOOT): ProcessProbe => ({
+    pid: 100,
+    isAlive: (pid) => pid === 100 || pid in others,
+    isSameProgram: (pid) => others[pid] === 'node.exe',
+    bootedAt: () => bootedAt,
+  });
+  const lockFile = () => join(tmp(), 'server.lock');
+
+  it('writes our pid and boot time, and removes the lock on release', () => {
+    const file = lockFile();
+    const release = acquireSingleInstance(file, probe({}));
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ pid: 100, bootedAt: BOOT });
     release();
     expect(existsSync(file)).toBe(false);
-    writeFileSync(file, String(process.ppid)); // the test runner's parent: alive, and not us
-    expect(() => acquireSingleInstance(file)).toThrow(/already running/);
+  });
+
+  it('refuses while another ICT server from this boot holds it', () => {
+    const file = lockFile();
+    writeFileSync(file, JSON.stringify({ pid: 200, bootedAt: BOOT + 30 }));
+    expect(() => acquireSingleInstance(file, probe({ 200: 'node.exe' }))).toThrow(/already running \(pid 200\)/);
+    expect(existsSync(file)).toBe(true);
+  });
+
+  // Seen on a Windows PC: the server died, and Windows gave its pid to conhost.exe.
+  it('takes over when the pid now belongs to a different program', () => {
+    const file = lockFile();
+    writeFileSync(file, JSON.stringify({ pid: 200, bootedAt: BOOT }));
+    const release = acquireSingleInstance(file, probe({ 200: 'conhost.exe' }));
+    expect(JSON.parse(readFileSync(file, 'utf8')).pid).toBe(100);
+    release();
+  });
+
+  // A power cut in the night: in the morning the service starts on a fresh boot, and the old
+  // pid may even belong to another node.exe. Nothing from the last boot can still be running.
+  it('takes over a lock written before the PC restarted', () => {
+    const file = lockFile();
+    writeFileSync(file, JSON.stringify({ pid: 200, bootedAt: BOOT - 86_400 }));
+    const release = acquireSingleInstance(file, probe({ 200: 'node.exe' }));
+    expect(JSON.parse(readFileSync(file, 'utf8')).pid).toBe(100);
+    release();
+  });
+
+  it('takes over when nothing has that pid', () => {
+    const file = lockFile();
+    writeFileSync(file, JSON.stringify({ pid: 200, bootedAt: BOOT }));
+    acquireSingleInstance(file, probe({}))();
+  });
+
+  // Locks written by the server before boot times were kept hold just the pid.
+  it('reads an old pid-only lock', () => {
+    const file = lockFile();
+    writeFileSync(file, '200');
+    expect(() => acquireSingleInstance(file, probe({ 200: 'node.exe' }))).toThrow(/already running/);
+    writeFileSync(file, '200');
+    acquireSingleInstance(file, probe({ 200: 'conhost.exe' }))();
+  });
+
+  it('treats a damaged lock as stale', () => {
+    const file = lockFile();
+    writeFileSync(file, '{"pid":');
+    acquireSingleInstance(file, probe({}))();
   });
 
   // In a fresh container the server always gets the same pid, so a lock left by a killed
   // container names our own pid. That lock is stale, not a second server.
   it('treats a lock holding our own pid as stale', () => {
-    const file = join(tmp(), 'server.lock');
-    writeFileSync(file, String(process.pid));
-    const release = acquireSingleInstance(file);
-    expect(readFileSync(file, 'utf8')).toBe(String(process.pid));
-    release();
+    const file = lockFile();
+    writeFileSync(file, JSON.stringify({ pid: 100, bootedAt: BOOT }));
+    acquireSingleInstance(file, probe({ 200: 'node.exe' }))();
+  });
+
+  // The real checks, against a real second node process.
+  it('on this machine, refuses while a live node process holds it', async () => {
+    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+    try {
+      const file = lockFile();
+      writeFileSync(file, JSON.stringify({ pid: child.pid, bootedAt: systemProbe.bootedAt() }));
+      expect(() => acquireSingleInstance(file)).toThrow(/already running/);
+      child.kill();
+      await new Promise((r) => child.once('exit', r));
+      acquireSingleInstance(file)();
+    } finally {
+      child.kill();
+    }
   });
 });
 
