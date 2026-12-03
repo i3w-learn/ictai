@@ -230,10 +230,50 @@ describe('consumeBootstrapAdmin', () => {
     const t = await testServer();
     const file = join(tmp(), 'bootstrap-admin.json');
     writeFileSync(file, JSON.stringify({ username: 'principal', password: 'long-enough-pass' }));
-    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe(true);
+    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe('created');
     expect(existsSync(file)).toBe(false);
     const me = await t.app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: t.auth(await t.login('principal', 'long-enough-pass')) });
     expect(me.json().role).toBe('super_admin');
-    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe(false);
+    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe('none');
+  });
+
+  // An upgrade, or an old installer that still writes the file, must not undo what the school did:
+  // the password they changed stays, and a Super Admin they switched off stays off.
+  it('leaves an existing account alone', async () => {
+    const { writeFileSync } = await import('node:fs');
+    const { consumeBootstrapAdmin } = await import('../src/modules/auth/bootstrap-admin.js');
+    const { testServer } = await import('./helpers.js');
+    const t = await testServer();
+    const file = join(tmp(), 'bootstrap-admin.json');
+    writeFileSync(file, JSON.stringify({ username: 'principal', password: 'first-password' }));
+    await consumeBootstrapAdmin(file, t.c.staffAuth);
+    await t.c.staffAuth.upsertAccount({ username: 'principal', password: 'changed-by-school', role: 'super_admin' });
+
+    writeFileSync(file, JSON.stringify({ username: 'principal', password: 'installer-again' }));
+    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe('kept');
+    expect(existsSync(file)).toBe(false);
+    expect(await t.login('principal', 'changed-by-school')).toBeTruthy();
+    expect(await t.login('principal', 'installer-again')).toBeUndefined();
+
+    t.db.prepare("UPDATE users SET status = 'disabled' WHERE username = 'principal'").run();
+    writeFileSync(file, JSON.stringify({ username: 'principal', password: 'installer-again' }));
+    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe('kept');
+    expect(t.db.prepare("SELECT status FROM users WHERE username = 'principal'").pluck().get()).toBe('disabled');
+  });
+
+  // Forgotten password: IT re-runs the installer with /AdminPassword=, which asks for a reset.
+  it('sets the password and switches the account back on when a reset is asked for', async () => {
+    const { writeFileSync } = await import('node:fs');
+    const { consumeBootstrapAdmin } = await import('../src/modules/auth/bootstrap-admin.js');
+    const { testServer } = await import('./helpers.js');
+    const t = await testServer();
+    const file = join(tmp(), 'bootstrap-admin.json');
+    await t.c.staffAuth.upsertAccount({ username: 'principal', password: 'forgotten-one', role: 'super_admin' });
+    t.db.prepare("UPDATE users SET status = 'disabled' WHERE username = 'principal'").run();
+
+    writeFileSync(file, JSON.stringify({ username: 'principal', password: 'brand-new-pass', reset: true }));
+    expect(await consumeBootstrapAdmin(file, t.c.staffAuth)).toBe('reset');
+    expect(existsSync(file)).toBe(false);
+    expect(await t.login('principal', 'brand-new-pass')).toBeTruthy();
   });
 });

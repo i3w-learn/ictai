@@ -240,6 +240,17 @@ Without the AI kit the page says that AI is not installed, and nothing else on t
 1. Restart the Server PC. Do not open anything.
 2. Restart the student PC. The app opens by itself and finds the server again.
 3. Sign in on the Server PC. The class, the student and the quiz result must still be there.
+4. Now as a power cut: with the Server PC on, hold its power button until it goes off (or pull the
+   plug). Switch it on and do not sign in. Check: the student PC finds the server again by itself.
+
+### Step 7b: Install again over the top (an upgrade)
+
+1. On the Server PC, sign in as the Super Admin and note that the password works.
+2. Run the same `ICT-Setup` again and choose **Server PC**. Check: it does **not** ask for a first
+   admin account this time.
+3. When it finishes, sign in with the **same** Super Admin password. Check: it still works.
+4. Start → type `Windows Defender Firewall with Advanced Security` → **Inbound Rules**. Check: there is
+   exactly **one** `ICT App API` rule and **one** `ICT App Finder` rule.
 
 ## Step 8: Smart board (when you have one)
 
@@ -283,6 +294,7 @@ If the board window opens on the Server PC's own screen as a small window, Windo
 | Still not found | Type the Server PC's address in "Or type the server address". Find it on the Server PC: Start → `cmd` → `ipconfig` → "IPv4 Address". |
 | Still not found on Wi-Fi | Some Wi-Fi (offices, colleges, guest Wi-Fi) stops PCs talking to each other. Use a cable and a switch, or a phone hotspot. |
 | `ICTServer` is not Running | Open `C:\ProgramData\ICT App\server\startup.log`. It says why. |
+| Forgot the Super Admin password | Start → `cmd` → run as administrator → go to the folder with `ICT-Setup` and run `ICT-Setup-x.y.z.exe /AdminPassword=new-password` (add `/AdminUser=name` if the account is not `admin`). Choose **Server PC**. Sign in with the new password; the school's data stays. |
 | Anything else odd | Copy `C:\ProgramData\ICT App\server\events.log` (the server's diary) and send it with a screenshot. |
 
 ## Start again from nothing

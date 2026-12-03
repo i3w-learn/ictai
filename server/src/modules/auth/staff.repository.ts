@@ -124,4 +124,15 @@ export class StaffRepository {
       )
       .run(randomUUID(), u.role, u.username, u.displayName, u.passwordHash, u.now, u.now);
   }
+
+  insertIfMissing(u: { username: string; passwordHash: string; role: StaffRole; displayName: string; now: number }): boolean {
+    const r = this.db
+      .prepare(
+        `INSERT INTO users (id, role, username, display_name, password_hash, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(username) DO NOTHING`,
+      )
+      .run(randomUUID(), u.role, u.username, u.displayName, u.passwordHash, u.now, u.now);
+    return r.changes > 0;
+  }
 }

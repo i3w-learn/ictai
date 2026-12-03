@@ -325,6 +325,37 @@ jobs:
           if ([Text.Encoding]::ASCII.GetString($pdf, 0, 5) -ne "%PDF-") { throw "What came back is not a PDF" }
           "The PDF is $($pdf.Length) bytes."
 
+      # Installing again over a working school is an upgrade: the Super Admin's password stays as it
+      # was, and the firewall keeps one rule of each, not one more per install. Then IT's way back in
+      # after a forgotten password: /AdminPassword= on an existing school sets that password on purpose.
+      - name: Installing again keeps the admin password and one firewall rule each
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem setup/ICT-Setup-*.exe).FullName
+          $base = "https://localhost:7700"
+          function Install-Again([string[]] $extra) {
+            $p = Start-Process $exe -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$env:RUNNER_TEMP\upgrade.log") + $extra) -Wait -PassThru
+            if ($p.ExitCode) { Get-Content "$env:RUNNER_TEMP\upgrade.log" -Tail 40; exit $p.ExitCode }
+            foreach ($i in 1..30) { Start-Sleep 2; curl.exe -k -s --fail "$base/health" | Out-Null; if ($LASTEXITCODE -eq 0) { break } }
+            if ($LASTEXITCODE) { Get-Content "$env:ProgramData\ICT App\server\startup.log" -ErrorAction SilentlyContinue; throw "The server did not come back after installing again" }
+          }
+          function Test-SignIn([string] $password) {
+            try { [bool](Invoke-RestMethod "$base/api/v1/auth/staff" -Method Post -ContentType "application/json" -Body (@{ username = "admin"; password = $password } | ConvertTo-Json) -SkipCertificateCheck).token } catch { $false }
+          }
+
+          Install-Again @()
+          if (Test-Path "$env:ProgramData\ICT App\server\bootstrap-admin.json") { throw "An upgrade left an admin file behind" }
+          if (!(Test-SignIn "admin-pass-1")) { throw "The upgrade changed the Super Admin's password" }
+          foreach ($name in "ICT App API", "ICT App Finder") {
+            $n = @(Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue).Count
+            if ($n -ne 1) { throw "Expected 1 firewall rule '$name' after installing twice, found $n" }
+          }
+
+          Install-Again @("/AdminPassword=admin-pass-2")
+          if (!(Test-SignIn "admin-pass-2")) { throw "/AdminPassword= on an existing school did not set the new password" }
+          if (Test-SignIn "admin-pass-1") { throw "The old password still works after the reset" }
+          Get-Content "$env:ProgramData\ICT App\server\events.log" | Select-String "admin.bootstrap"
+
       - name: Uninstall leaves no service behind
         shell: pwsh
         run: |

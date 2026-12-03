@@ -50,4 +50,16 @@ export class StaffAuthService {
       now: this.now(),
     });
   }
+
+  // Like upsertAccount, but an account that already has this username is left exactly as it is.
+  // Answers whether a new account was made.
+  async createAccountIfMissing(u: { username: string; password: string; role: StaffRole; displayName?: string }): Promise<boolean> {
+    return this.staff.insertIfMissing({
+      username: u.username,
+      passwordHash: await hashSecret(u.password),
+      role: u.role,
+      displayName: u.displayName ?? u.username,
+      now: this.now(),
+    });
+  }
 }
