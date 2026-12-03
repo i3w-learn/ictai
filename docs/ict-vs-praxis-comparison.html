@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICT App vs PRAXIS — in-depth comparison</title>
+<style>
+  :root{--bg:#f6f3ee;--panel:#fffdf9;--ink:#1d1a2b;--muted:#6b6577;--line:#e6dfd3;
+    --ict:#6d4cdb;--ictbg:#efeafd;--px:#c2620f;--pxbg:#fbeee2;--good:#1f8a5b;--goodbg:#e4f5ec;--bad:#c23b3b;--badbg:#fbe8e8;--mid:#9a7a12;--midbg:#fbf3d9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 28px 100px}
+  h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+  h2{font-size:24px;margin:52px 0 6px;padding-top:16px;border-top:2px solid var(--line)}
+  h3{font-size:18px;margin:26px 0 8px}
+  p.lede{font-size:17px;color:#403a52;max-width:75ch}
+  .muted{color:var(--muted)}
+  code{background:#f1ece3;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:13.5px Consolas,Menlo,monospace}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px}
+  nav.toc a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  nav.toc a:hover{border-color:var(--ict)}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0;font-size:13.5px}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .t-ict{background:var(--ictbg);color:var(--ict)} .t-px{background:var(--pxbg);color:var(--px)}
+  .t-tie{background:#eee;color:#555} .t-good{background:var(--goodbg);color:var(--good)}
+  .t-bad{background:var(--badbg);color:var(--bad)} .t-mid{background:var(--midbg);color:var(--mid)}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0;font-size:14.5px}
+  th,td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:none}
+  th{background:#f1ece3;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  th.ict{color:var(--ict)} th.px{color:var(--px)}
+  td:first-child{font-weight:600;width:18%}
+  td.w{width:11%;white-space:nowrap}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card .n{font-size:28px;font-weight:800} .card .l{font-size:13px;color:var(--muted)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+  .box.ict{border-top:4px solid var(--ict)} .box.px{border-top:4px solid var(--px)}
+  .box.warn{border-left:4px solid var(--bad)} .box.note{border-left:4px solid var(--ict)}
+  .box h3{margin-top:0}
+  ul{padding-left:20px} li{margin:4px 0}
+  .score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:18px 0}
+  .score .box{text-align:center} .score .big{font-size:40px;font-weight:800}
+  @media(max-width:900px){.cards,.two,.score{grid-template-columns:1fr}td:first-child{width:auto}}
+  .foot{margin-top:60px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>ICT App vs PRAXIS — in-depth comparison</h1>
+<p class="lede">How the two school-lab systems are built and how they behave, side by side: what runs on Windows, how devices find the server, how secure each one is, what a live lesson looks like, and what each can and cannot do. Built from reading the ICT App source code and the installed PRAXIS Institute Server v1.1.0 on the same Windows PC, on 3 December 2026.</p>
+<div class="legend">
+  <span class="tag t-ict">ICT ahead</span><span class="tag t-px">PRAXIS ahead</span><span class="tag t-tie">About even</span>
+</div>
+<nav class="toc">
+  <a href="#summary">Summary</a><a href="#numbers">Numbers</a><a href="#runtime">Running on Windows</a><a href="#network">Network &amp; discovery</a><a href="#security">Security</a><a href="#data">Database</a><a href="#live">Live lessons</a><a href="#lab">Lab control</a><a href="#content">Content</a><a href="#teaching">Teaching features</a><a href="#ai">AI</a><a href="#internet">Internet</a><a href="#ops">Updates &amp; testing</a><a href="#gaps">Gaps to close</a><a href="#ictrisks">ICT risks found</a><a href="#verdict">Verdict</a>
+</nav>
+
+<h2 id="summary">1 · The short version</h2>
+<div class="two">
+  <div class="box ict"><h3 style="color:var(--ict)">ICT App</h3>
+    <p>A <b>lab-first, offline-only</b> system. The server is a true Windows service that runs with nobody signed in, talks only HTTPS with a pinned certificate, never touches the internet, and runs a <b>real AI model on the Server PC</b>. It is narrower: one computer lab, its PCs and its board.</p></div>
+  <div class="box px"><h3 style="color:var(--px)">PRAXIS</h3>
+    <p>A <b>whole-school, cloud-licensed</b> platform. It runs as a tray app that needs someone signed in, uses plain HTTP, and depends on its cloud for licence, content and AI. It is much broader: tablets, boards, parents, recordings, study rooms, lesson planner, screen watching.</p></div>
+</div>
+<p><b>In one line:</b> ICT is the stronger <em>engine</em> (reliability, security, offline AI); PRAXIS has the bigger <em>feature list</em>. ICT's plan to win is to keep its engine advantages and close a handful of feature gaps (section 14).</p>
+
+<h2 id="numbers">2 · By the numbers</h2>
+<table>
+<tr><th>Measure</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Note</th></tr>
+<tr><td>HTTP API routes</td><td>129 (+ file route, + relay)</td><td>258</td><td>PRAXIS covers more areas (family, planner, recordings…)</td></tr>
+<tr><td>Route modules</td><td>21</td><td>31</td><td></td></tr>
+<tr><td>Database tables</td><td>35</td><td>63</td><td></td></tr>
+<tr><td>Schema changes</td><td>22 versioned migrations, backup before each</td><td>Unversioned "add missing columns" list</td><td><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Automated tests</td><td>~481 server + ~140 client + 13 Rust</td><td>None shipped/visible</td><td><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Ready-made activities</td><td>Starter videos (locked) by grade/subject</td><td>79 interactive activity packs, Anganwadi–Class 12</td><td><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Languages</td><td>English + Marathi (tested complete)</td><td>Multi-language data model (en/hi/mr in packs)</td><td><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Size of app</td><td>Small Tauri exe + Node service</td><td>188 MB Electron exe, ~440 MB RAM idle</td><td><span class="tag t-ict">ICT</span></td></tr>
+</table>
+
+<h2 id="runtime">3 · How each runs on Windows</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Server process</td><td><b>Windows service</b> <code>ICTServer</code> (WinSW wrapping <code>node.exe</code>), Automatic start, runs with <b>nobody signed in</b></td><td>Electron <b>tray app</b> started by a per-user Run entry — runs <b>only after someone signs in</b></td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Crash recovery</td><td>Service restarts after 5 s, 10 s, 30 s; reason written to <code>startup.log</code></td><td>Error dialog + <code>startup.log</code>, then quits; nobody restarts it</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Single copy only</td><td>Lock file with pid + boot time + program check (fixed today in PR #59)</td><td>Electron single-instance lock</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Data folder</td><td><code>C:\ProgramData\ICT App\server\</code> (machine-wide)</td><td><code>%APPDATA%\PRAXIS Institute Server\data\</code> (one user's profile)</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Installers</td><td><code>ICT-Setup</code> (Server PC / Smart board) and <code>ICT-Student-Setup</code>; role written to <code>install-role.txt</code></td><td>Separate server, teacher and classroom apps</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Client app</td><td>Tauri (small, uses Windows' built-in WebView2)</td><td>Electron (ships its own Chromium)</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Lab PCs locked down</td><td>Student app blocks new windows and downloads; strict CSP</td><td>Lock screen enforced by client only</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+</table>
+<div class="box note"><b>Why this matters for your school:</b> PCs are switched off at night. Every morning ICT's server is up before anyone logs in; PRAXIS only comes up once the office PC is signed in, and its own code comments admit "the boards cannot find the server" is the failure schools hit.</div>
+
+<h2 id="network">4 · Network &amp; how devices find the server</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Ports</td><td>TCP 7700 (HTTPS + <code>wss://…/relay</code>), UDP 7701 beacon, AI on 127.0.0.1:7702 only</td><td>TCP 7700 (HTTP + <code>ws://…/ws</code>), UDP 7701 beacon</td><td class="w"><span class="tag t-tie">Same ports</span></td></tr>
+<tr><td>Encryption</td><td><b>HTTPS everywhere</b>, self-signed cert made at first start, <b>clients pin its SHA-256 fingerprint</b></td><td><b>Plain HTTP</b> — passwords and tokens readable on the network</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Discovery message</td><td>JSON <code>{t:'discover',v:1,app,ver}</code> → reply <code>{t:'here',serverId,name,addrs,port,certFp}</code>; junk &gt;2 KB ignored</td><td>Text <code>PRAXIS-WHERE-IS-MY-SCHOOL</code> → JSON with serverId, institute, addresses, licence state</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Confirming the server</td><td>Tries each address, calls <code>/health</code> pinned to the fingerprint, keeps the one whose <code>serverId</code> matches; re-finds it if the IP changes</td><td>Remembers serverId, tries each address</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Which networks</td><td>Drops connections not on a private, non-virtual adapter; firewall rules on <b>Private profile only</b></td><td>Listens everywhere; firewall rules on <b>all profiles</b></td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Wi-Fi diagnostics</td><td>—</td><td>Spots PCs that ask but never connect ("router is isolating wireless clients")</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Typed-in address</td><td><code>addr:port</code> accepted (tested today with <code>127.0.0.1:7710</code>)</td><td>Address can be corrected from <code>/health</code></td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+</table>
+
+<h2 id="security">5 · Security</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Who can sign in</td><td>Staff (Super Admin / teacher), student, device (lab PC / board)</td><td>Admin, staff, student, device, <b>guardian (parents)</b></td><td class="w"><span class="tag t-px">PRAXIS (scope)</span></td></tr>
+<tr><td>Permissions</td><td>21 permission keys, re-checked on every request <em>and</em> every live push; teachers can be limited to classes/subjects</td><td>Role checks (admin / staff / any) plus two staff flags</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Passwords</td><td>bcrypt cost 10; fake hash for unknown usernames (no timing leak)</td><td>bcrypt cost 10</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Session length</td><td>Staff 15 min idle / 12 h max · Student 10 min idle / 8 h, tied to one PC · Device 90 days, auto-renewed</td><td>Staff/student 1 day · Parent 7 days · <b>Device 10 years</b></td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Where the token travels</td><td><b>Header only</b> (also on the WebSocket)</td><td>Header <b>or the URL</b> (<code>?token=</code>), which leaks into logs</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Brute-force protection</td><td>5 wrong tries → 5 min lock (per IP + username)</td><td><b>None on password login</b>; IP can be faked via <code>X-Forwarded-For</code></td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Cross-site requests</td><td>No CORS opened</td><td>CORS reflects any origin</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Student sign-in</td><td>Class + section + roll number, <b>no PIN</b>, only on an enrolled lab PC, one PC at a time</td><td>Admission no. + PIN (PIN stored <b>in plain text</b>), 5 tries → 10 min lock</td><td class="w"><span class="tag t-mid">Trade-off</span></td></tr>
+<tr><td>Adding a device</td><td>Open self-join until staff "lock the lab"</td><td>Admin creates a key, typed on the device</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Anyone can activate?</td><td>No activation step</td><td><code>/activate</code> needs no sign-in — first person on the LAN can claim the server</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Joining a live room</td><td>Access checked on join and on every push</td><td>Any signed-in user who knows a sessionId can listen in</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Locked content</td><td>Videos stored AES-256 encrypted (<code>.ictlock</code>), decrypted while streaming</td><td>Files stored as-is</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+</table>
+<p><b>Overall:</b> ICT is clearly more secure. Its two soft spots — open device self-join and PIN-less student sign-in — are deliberate simplicity choices for a lab, but worth a look (section 15).</p>
+
+<h2 id="data">6 · Database &amp; data safety</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Engine</td><td>SQLite via better-sqlite3 (native)</td><td>SQLite via WebAssembly</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Crash safety</td><td><b>WAL</b>, foreign keys, busy timeout 5 s</td><td>Default journal, no WAL, no busy timeout</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Upgrades</td><td>22 numbered migrations, each in a transaction; <b>copy of the database taken before</b>; FK check after rebuilds</td><td>"Add any missing column" list at startup; no version number</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Backups</td><td>Only the pre-upgrade copies</td><td>None</td><td class="w"><span class="tag t-ict">ICT (slightly)</span></td></tr>
+<tr><td>Data model breadth</td><td>35 tables: school, classes, students, staff, devices, quizzes, polls, work, notes, attendance, report cards, timetable, notices, sequences, files, AI jobs…</td><td>63 tables: all of that plus parents, messages, recordings, study rooms, planner, learning paths, external games, app releases, licence</td><td class="w"><span class="tag t-px">PRAXIS (breadth)</span></td></tr>
+<tr><td>Audit trail</td><td><code>audit_log</code> table + readable <code>events.log</code> diary</td><td><code>audit_log</code> table</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+</table>
+
+<h2 id="live">7 · Live lessons (the real-time part)</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Design</td><td><b>Server is the source of truth.</b> Clients only <code>join</code>/<code>leave</code>/<code>ping</code> on the socket; every change goes through a checked REST call; the server pushes a full <code>state</code> snapshot or small <code>event</code></td><td><b>Board is the source of truth.</b> ~15 message types sent straight over the socket and rebroadcast by the server</td><td class="w"><span class="tag t-ict">ICT (safer)</span></td></tr>
+<tr><td>Rooms</td><td><code>show:&lt;class&gt;</code>, <code>quiz:&lt;run&gt;</code>, <code>poll:&lt;id&gt;</code>, <code>device:&lt;id&gt;</code>; sequence number per room</td><td>One room per live session</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Show to class</td><td>Video in sync, PDF / image / whiteboard pages, ink, hand the pen to a student</td><td>Open content, playlists, split screen, whiteboard, ink with pen requests, cast own screen/camera</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Teacher goes quiet</td><td>Teacher app sends a heartbeat (kept alive by Rust even when the window is hidden); server ends the show within seconds if it stops</td><td>Not handled</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Reconnecting</td><td>Back-off 1→30 s, ping every 20 s, rejoin rooms, server resends state</td><td>Client reconnects and re-attaches; server replays room state</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Message limit</td><td>64 KB</td><td>~700 KB frames (screen casting)</td><td class="w"><span class="tag t-mid">Different goals</span></td></tr>
+<tr><td>Screen casting</td><td>—</td><td>Teacher's screen/camera to board and PCs</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Lesson recording</td><td>—</td><td>Records the event stream (not video) for replay</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+</table>
+
+<h2 id="lab">8 · Lab &amp; device control</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Device kinds</td><td>Lab PC, board</td><td>Smart board, teacher tablet, student tablet, desktop, kiosk</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Lock screens</td><td>Lock/unlock one or all; <b>timetable-based auto-lock</b> (lab PCs lock outside booked periods)</td><td>Lock one/all, auto-lock after idle minutes, unlock code with back-off</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Other commands</td><td>Ping, remove, open/close joining</td><td>Refresh, reload, blank/wake screen, show a message, restart app, end session — queued if offline</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Watch a student's screen</td><td><b>Not built</b> (permission exists; spec lists it as P0)</td><td>Live screen view, with a "you are being watched" notice</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Lock survives restart</td><td>No (kept in memory on purpose)</td><td>Yes (stored on the device row)</td><td class="w"><span class="tag t-mid">Trade-off</span></td></tr>
+</table>
+
+<h2 id="content">9 · Content</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Kinds</td><td>PDF, image, video, audio, link, HTML activity; Word/Excel/PowerPoint converted to PDF</td><td>Any file; display list for PDF, Office, images, video, audio; YouTube/web links</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+<tr><td>Office files</td><td>Converted to PDF by LibreOffice (<b>must be installed separately</b>)</td><td>Opened by the client apps</td><td class="w"><span class="tag t-mid">Depends</span></td></tr>
+<tr><td>Storage</td><td>By content hash (<code>files\ab\&lt;sha256&gt;</code>) — duplicates stored once</td><td>One file per upload (<code>content\&lt;uuid&gt;.ext</code>)</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Upload</td><td>Base64 chunks under a 1 MB limit (slow for big videos)</td><td>Direct multipart, 512 MB per file</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Streaming</td><td>HTTP Range, <code>no-store</code>, sandbox CSP for activities</td><td>HTTP Range</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Built-in content</td><td>Starter videos by grade/subject, encrypted, filed automatically</td><td>79 interactive activity packs + content pushed from the cloud</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Activity format</td><td>Single HTML file, sandboxed, best score kept</td><td><code>.praxis</code> zip: manifest + scene graph (story, question, match, sort, order), multi-language</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+</table>
+
+<h2 id="teaching">10 · Teaching features</h2>
+<table>
+<tr><th>Feature</th><th class="ict">ICT App</th><th class="px">PRAXIS</th></tr>
+<tr><td>Live quizzes</td><td>✅ Lab mode, practice (best try kept), teams</td><td>✅ Live, team race, self-paced</td></tr>
+<tr><td>Polls</td><td>✅ One open poll per class</td><td>✅ Quiz kind "poll"/"survey"</td></tr>
+<tr><td>Assignments / work</td><td>✅ Set, hand in, re-submit, mark with comment</td><td>✅ Plus attachments, drawings, late rules, portfolio</td></tr>
+<tr><td>Attendance</td><td>✅ Automatic when a student signs in; staff can edit</td><td>✅ Office register + per-period register signed by the teacher</td></tr>
+<tr><td>Report cards</td><td>✅ Draft → published → frozen, remarks</td><td>✅ Built from attendance, work, activities; published to parents</td></tr>
+<tr><td>Results / progress</td><td>✅ Class overview, per student, "How I am doing" for students</td><td>✅ Analytics, leaderboards, inactive students, many reports</td></tr>
+<tr><td>Timetable</td><td>✅ Weekly grid; drives auto-lock</td><td>✅ Periods + clash-checked bookings</td></tr>
+<tr><td>Notices</td><td>✅ School / class / section, pinned, expiry</td><td>✅ Same, pushed live</td></tr>
+<tr><td>Playlists / paths</td><td>✅ Sequences ("Things to do")</td><td>✅ Playlists + learning paths with auto-suggest</td></tr>
+<tr><td>Student private notes</td><td>✅ Staff cannot read them</td><td>Notes on pages (staff can see)</td></tr>
+<tr><td>Parent portal</td><td>❌</td><td>✅ Attendance, work, report cards, messages, language</td></tr>
+<tr><td>Messages to home</td><td>❌</td><td>✅</td></tr>
+<tr><td>Lesson planner + reminders</td><td>❌ (AI lesson plan only)</td><td>✅</td></tr>
+<tr><td>Study rooms (student groups)</td><td>❌</td><td>✅</td></tr>
+<tr><td>Outside games / apps with scores</td><td>❌</td><td>✅</td></tr>
+</table>
+
+<h2 id="ai">11 · AI</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Where the model runs</td><td><b>On the Server PC</b>: llama.cpp <code>llama-server</code> on 127.0.0.1:7702, Gemma 4 model from a USB kit</td><td><b>Nowhere local.</b> Lesson plan is a call to the PRAXIS cloud (<code>PRAXIS_AI_URL</code>)</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Works with no internet?</td><td>✅ Yes, completely</td><td>❌ Lesson plan never works offline</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Teacher features</td><td>Make a quiz with AI, Ask AI (answers), lesson plan</td><td>Lesson plan (cloud)</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Student features</td><td>AI tutor (10 a day, queued)</td><td>"Next steps" — a simple % rule, not a model</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Fairness under load</td><td>One job at a time, one open request per user, time limits, low CPU priority, school-wide off switch</td><td>—</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Installing the model</td><td>USB kit script is dev-only (<code>tsx</code>); on Windows it's probably a manual copy into <code>C:\ProgramData\ICT App\server\ai</code></td><td>Nothing to install</td><td class="w"><span class="tag t-mid">ICT to improve</span></td></tr>
+</table>
+<div class="box note">This is ICT's clearest advantage: <b>real offline AI</b> that teachers and students can use in a lab with no internet. PRAXIS's "AI" is either a cloud call or arithmetic labelled as AI.</div>
+
+<h2 id="internet">12 · Internet dependence</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Runtime internet calls</td><td><b>None.</b> No outside addresses in server, client or installer code</td><td>Licence activation, 15-min heartbeat, hourly sync, content download, AI lesson plan</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Licence</td><td>None</td><td>Cloud can switch the school off (all APIs return 503 "LOCKED")</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Data that leaves the school</td><td>Nothing</td><td>Device list (keys, MACs, serials), daily usage stats, PC hardware details</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Links in the library</td><td>Stored; opened only if the lab happens to have internet</td><td>Same</td><td class="w"><span class="tag t-tie">Even</span></td></tr>
+</table>
+
+<h2 id="ops">13 · Updates, installers &amp; testing</h2>
+<table>
+<tr><th>Topic</th><th class="ict">ICT App</th><th class="px">PRAXIS</th><th>Ahead</th></tr>
+<tr><td>Builds</td><td>Every push builds both Windows installers on GitHub (Artifacts)</td><td>Unknown</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Updating PCs</td><td>Re-run the installer on each PC; no in-app update</td><td>Server downloads new app versions once, PCs fetch them over the LAN</td><td class="w"><span class="tag t-px">PRAXIS</span></td></tr>
+<tr><td>Automated checks</td><td>Typecheck, lint, ~620 tests, a real silent install + service + video decrypt + Word→PDF + uninstall on Windows in CI</td><td>None visible</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+<tr><td>Manual Windows test</td><td><code>docs/windows-test-guide.md</code> + saved reports</td><td>—</td><td class="w"><span class="tag t-ict">ICT</span></td></tr>
+</table>
+
+<h2 id="gaps">14 · What ICT would need to match PRAXIS</h2>
+<p>Ranked by how much a school would notice, keeping ICT's offline-only rule.</p>
+<table>
+<tr><th>#</th><th>Gap</th><th>Why it matters</th><th>Size</th></tr>
+<tr><td>1</td><td><b>Watch a student's screen</b></td><td>Already in ICT's own spec as P0; the permission exists but nothing is built. Teachers expect it in a computer lab.</td><td>Large</td></tr>
+<tr><td>2</td><td><b>Updates over the LAN</b></td><td>Re-running an installer on up to 60 PCs is slow. Server could hold the new installer and PCs fetch it (no internet needed).</td><td>Medium</td></tr>
+<tr><td>3</td><td><b>More device commands</b></td><td>Blank screen, show a message, restart the app — quick wins on top of the existing lock room.</td><td>Small</td></tr>
+<tr><td>4</td><td><b>Richer built-in activities</b></td><td>PRAXIS ships 79 ready activities; ICT has videos and single-file HTML activities.</td><td>Medium (content)</td></tr>
+<tr><td>5</td><td><b>Faster uploads</b></td><td>Base64 chunks under 1 MB make big videos slow; raw streamed upload would fix it.</td><td>Small–Medium</td></tr>
+<tr><td>6</td><td>Cast teacher's screen</td><td>Useful, but heavy on a lab network; "Show to class" already covers files.</td><td>Large</td></tr>
+<tr><td>7</td><td>Parent portal, messages, planner</td><td>School-wide features outside the lab. Only if ICT's scope grows beyond the lab.</td><td>Large</td></tr>
+</table>
+
+<h2 id="ictrisks">15 · Risks found in ICT while comparing</h2>
+<div class="box warn">
+<ol>
+<li><b>Upgrading resets the Super Admin password.</b> Every Server install rewrites <code>bootstrap-admin.json</code>, and the server overwrites that account's password (and re-enables it if it was turned off). The plain-text password also sits on disk until the service starts. <span class="muted">(<code>ict-setup.iss:170-176</code>, <code>staff.repository.ts:117-125</code>)</span></li>
+<li><b>Firewall rules are added again on every install</b>, leaving duplicates. <span class="muted">(<code>ict-setup.iss:64-65</code>)</span></li>
+<li><b>Trust-on-first-use:</b> the certificate fingerprint is taken from whoever answers the UDP beacon first, so a rogue PC answering first could be pinned.</li>
+<li><b>Open device self-join + PIN-less student sign-in:</b> any PC that has joined can sign in as any student by roll number, until staff lock joining.</li>
+<li><b>Secrets at rest:</b> the TLS key and the client's device token are not protected with Windows DPAPI (marked TODO); the content key is built into <code>server.cjs</code>.</li>
+<li><b>No routine database backup</b> beyond the pre-upgrade copies.</li>
+<li><b>AI model install on Windows</b> has no shipped tool, and the runtime does not re-check the model's SHA-256.</li>
+<li><b>Rust tests are not run in CI.</b></li>
+<li><b>Fixed today:</b> a leftover lock file could stop the <code>ICTServer</code> service from starting after a crash or power cut (PR #59).</li>
+</ol>
+<p class="muted">Items 1–2 are the most likely to bite a real school and are small to fix.</p>
+</div>
+
+<h2 id="verdict">16 · Verdict</h2>
+<div class="score">
+  <div class="box ict"><div class="big" style="color:var(--ict)">ICT</div><p><b>Wins on the engine:</b> runs as a service, HTTPS with pinning, real permissions, safer database, fully offline, real local AI, automated Windows testing.</p></div>
+  <div class="box px"><div class="big" style="color:var(--px)">PRAXIS</div><p><b>Wins on breadth:</b> screen watching, casting, recordings, more device commands, LAN updates, 79 activities, parents and messages.</p></div>
+  <div class="box"><div class="big">Next</div><p>For a no-internet lab, ICT is the better base. Fix the two installer risks, then build <b>screen watching</b> and <b>LAN updates</b> — that closes the gaps that matter most in a lab.</p></div>
+</div>
+
+<div class="foot">
+Sources: ICT App code at <code>C:\Users\zpsch\projects\ictai</code> (branch with PR #59), and PRAXIS Institute Server v1.1.0 installed on this PC (read-only; nothing run or changed). Companion report: <code>PRAXIS-Institute-Server-reverse-engineering.html</code> in the same folder. Items marked as risks were read from code, not tested on a real school PC.
+</div>
+</div></body></html>
