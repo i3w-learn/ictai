@@ -1,4 +1,4 @@
-import type { AiFlag, AiLanguage, AiQuizRequest, AiQuizResult, Question } from '@ict/contracts';
+import type { AiLanguage, AiQuizRequest, AiQuizResult, Question } from '@ict/contracts';
 import { z, ZodError } from 'zod';
 import { AppError, notFound } from '../../core/errors.js';
 import type { Llm } from './llm-client.js';
@@ -17,7 +17,6 @@ const Written = z.object({
 const DEVANAGARI = /[ऀ-ॿ]/;
 const ENGLISH_WORD = /[A-Za-z]{5,}/;
 const EXTRA_ROUNDS = 2;
-const PLEASE_CHECK = 'Please check: the AI gave a different answer when asked again.';
 
 // Small models write maths as LaTeX ($\frac{1}{2}$) or wrap numbers in odd marks (†3/4‡).
 // Students see plain text, so turn those into 1/2 and 3/4.
@@ -52,12 +51,26 @@ export function checkQuestion(q: Raw, language: AiLanguage): string | null {
 // Question i is shown with its options rotated, so the right answer moves before the model is asked again.
 const shiftOf = (i: number) => (i % 3) + 1;
 
-// Spec 9 /ai/quiz: write → check in code (top up what was dropped) → ask the model again to answer
-// each question blind; a different answer marks the question "Please check" for the teacher.
+// Small models tend to put the right answer in the same place every time, so students could guess it.
+// This puts the four options in a random order and keeps track of where the right one went.
+export function shuffleOptions(q: Raw, random: () => number = Math.random): Raw {
+  const order = [0, 1, 2, 3];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return { text: q.text, options: order.map((from) => q.options[from]!), correct: order.indexOf(q.correct) };
+}
+
+// Spec 9 /ai/quiz: write → check in code → ask the model again to answer each question blind.
+// A question that fails either check is thrown away, and the next round writes new ones in its place,
+// so the teacher only gets questions the model answered the same way twice.
+// The options of each kept question are shuffled last, after all the checks.
 export class QuizGenerator {
   constructor(
     private readonly llm: Llm,
     private readonly className: (classId: string) => string | null,
+    private readonly random: () => number = Math.random,
   ) {}
 
   async generate(req: AiQuizRequest, signal: AbortSignal): Promise<AiQuizResult> {
@@ -65,35 +78,40 @@ export class QuizGenerator {
     if (!className) throw notFound('Class');
 
     const kept: Raw[] = [];
+    // Every question that reached the second check, kept or not, so a thrown-away one is not written again.
+    const tried: string[] = [];
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
     for (let round = 0; round <= EXTRA_ROUNDS && kept.length < req.count; round++) {
       signal.throwIfAborted();
-      for (const raw of await this.write(req, className, req.count - kept.length, kept, signal)) {
+      const fresh: Raw[] = [];
+      for (const raw of await this.write(req, className, req.count - kept.length, tried, signal)) {
         const q = { text: cleanText(raw.text), options: raw.options.map(cleanText), correct: raw.correct };
-        const seen = kept.some((k) => k.text.trim().toLowerCase() === q.text.trim().toLowerCase());
-        if (!seen && !checkQuestion(q, req.language) && kept.length < req.count) {
-          kept.push(q);
+        const seen = tried.some((t) => same(t, q.text));
+        if (!seen && !checkQuestion(q, req.language) && kept.length + fresh.length < req.count) {
+          fresh.push(q);
+          tried.push(q.text);
         }
       }
+      if (!fresh.length) continue;
+      signal.throwIfAborted();
+      const agreed = await this.askAgain(fresh, signal);
+      kept.push(...fresh.filter((_, i) => agreed[i]));
     }
     if (!kept.length) {
       throw new AppError(422, 'AI_NO_QUESTIONS', 'The AI could not write questions that passed the checks. Try a different topic.');
     }
-
-    signal.throwIfAborted();
-    const flags = await this.askAgain(kept, signal);
     return {
-      questions: kept.map((q): Question => ({ ...q, marks: 1 })),
-      flags,
+      questions: kept.map((q): Question => ({ ...shuffleOptions(q, this.random), marks: 1 })),
       note: kept.length < req.count ? `Only ${kept.length} of ${req.count} questions passed the checks.` : null,
     };
   }
 
   // A reply that breaks the shape counts as a round with no good questions.
-  private async write(req: AiQuizRequest, className: string, count: number, kept: Raw[], signal: AbortSignal): Promise<Raw[]> {
+  private async write(req: AiQuizRequest, className: string, count: number, avoid: string[], signal: AbortSignal): Promise<Raw[]> {
     try {
       const out = await this.llm.json({
         system: WRITE_SYSTEM,
-        user: writeQuizPrompt({ className, subject: req.subject, topic: req.topic, count, language: req.language, avoid: kept.map((k) => k.text) }),
+        user: writeQuizPrompt({ className, subject: req.subject, topic: req.topic, count, language: req.language, avoid }),
         schema: Written,
         maxTokens: 300 * count + THINKING_ROOM,
         signal,
@@ -106,20 +124,20 @@ export class QuizGenerator {
   }
 
   // All questions in one request (faster than one each); options rotated so position gives nothing away.
-  private async askAgain(kept: Raw[], signal: AbortSignal): Promise<AiFlag[]> {
-    const shown = kept.map((q, i) => ({ text: q.text, options: q.options.map((_, p) => q.options[(p + shiftOf(i)) % 4]!) }));
-    const Answers = z.object({ answers: z.array(z.number().int().min(-1).max(3)).length(kept.length) });
+  // Answers, per question, whether the model picked the marked option again. A reply that breaks the shape agrees with none.
+  private async askAgain(questions: Raw[], signal: AbortSignal): Promise<boolean[]> {
+    const shown = questions.map((q, i) => ({ text: q.text, options: q.options.map((_, p) => q.options[(p + shiftOf(i)) % 4]!) }));
+    const Answers = z.object({ answers: z.array(z.number().int().min(-1).max(3)).length(questions.length) });
     let answers: number[];
     try {
-      answers = (await this.llm.json({ system: ANSWER_SYSTEM, user: answerPrompt(shown), schema: Answers, maxTokens: 20 * kept.length + THINKING_ROOM, signal })).answers;
+      answers = (await this.llm.json({ system: ANSWER_SYSTEM, user: answerPrompt(shown), schema: Answers, maxTokens: 20 * questions.length + THINKING_ROOM, signal })).answers;
     } catch (err) {
       if (!(err instanceof ZodError || err instanceof SyntaxError)) throw err;
-      answers = kept.map(() => -1);
+      answers = [];
     }
-    return kept.map((q, i) => {
+    return questions.map((q, i) => {
       const pick = answers[i] ?? -1;
-      const ok = pick >= 0 && (pick + shiftOf(i)) % 4 === q.correct;
-      return ok ? { ok: true, note: null } : { ok: false, note: PLEASE_CHECK };
+      return pick >= 0 && (pick + shiftOf(i)) % 4 === q.correct;
     });
   }
 }

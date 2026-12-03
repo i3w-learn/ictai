@@ -49,7 +49,6 @@ describe('AI quiz maker', () => {
     const job = (await inject('GET', `/api/v1/ai/jobs/${res.json().id}`, teacher)).json();
     expect(job.status).toBe('done');
     expect(job.result.questions).toHaveLength(3);
-    expect(job.result.flags.every((f: { ok: boolean }) => f.ok)).toBe(true);
     expect((await inject('GET', '/api/v1/quizzes', teacher)).json()).toEqual([]);
     expect((await inject('GET', '/api/v1/ai/jobs', teacher)).json().map((j: { id: string }) => j.id)).toEqual([job.id]);
   });

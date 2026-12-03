@@ -84,12 +84,7 @@ export function AiQuizMaker({ onDraft, onBack }: { onDraft: (d: AiDraft) => void
               {job.status === 'failed' && <ErrorNote message={job.error} />}
               {job.status === 'done' && job.result && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="flex-1">
-                    {t('{n} questions ready.', { n: job.result.questions.length })}{' '}
-                    {job.result.flags.filter((f) => !f.ok).length > 0 && (
-                      <span className="text-destructive">{t('{n} need checking.', { n: job.result.flags.filter((f) => !f.ok).length })}</span>
-                    )}
-                  </span>
+                  <span className="flex-1">{t('{n} questions ready.', { n: job.result.questions.length })}</span>
                   <Button onClick={() => open(job)}>{t('Open in editor')}</Button>
                 </div>
               )}

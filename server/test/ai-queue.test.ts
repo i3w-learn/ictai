@@ -9,7 +9,6 @@ import { JobQueue } from '../src/modules/ai/job-queue.js';
 const request: AiQuizRequest = { classId: randomUUID(), subject: 'Maths', topic: 'Fractions', count: 1, language: 'en' };
 const result: AiQuizResult = {
   questions: [{ text: 'Half of 4?', options: ['1', '2', '3', '4'], correct: 1, marks: 1 }],
-  flags: [{ ok: true, note: null }],
   note: null,
 };
 

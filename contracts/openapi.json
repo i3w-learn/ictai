@@ -6146,25 +6146,6 @@
                             ]
                           }
                         },
-                        "flags": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "ok": {
-                                "type": "boolean"
-                              },
-                              "note": {
-                                "nullable": true,
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "ok",
-                              "note"
-                            ]
-                          }
-                        },
                         "note": {
                           "nullable": true,
                           "type": "string"
@@ -6172,7 +6153,6 @@
                       },
                       "required": [
                         "questions",
-                        "flags",
                         "note"
                       ]
                     }
@@ -7194,25 +7174,6 @@
                                   ]
                                 }
                               },
-                              "flags": {
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "ok": {
-                                      "type": "boolean"
-                                    },
-                                    "note": {
-                                      "nullable": true,
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "ok",
-                                    "note"
-                                  ]
-                                }
-                              },
                               "note": {
                                 "nullable": true,
                                 "type": "string"
@@ -7220,7 +7181,6 @@
                             },
                             "required": [
                               "questions",
-                              "flags",
                               "note"
                             ]
                           }
@@ -7732,25 +7692,6 @@
                                 ]
                               }
                             },
-                            "flags": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "ok": {
-                                    "type": "boolean"
-                                  },
-                                  "note": {
-                                    "nullable": true,
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "ok",
-                                  "note"
-                                ]
-                              }
-                            },
                             "note": {
                               "nullable": true,
                               "type": "string"
@@ -7758,7 +7699,6 @@
                           },
                           "required": [
                             "questions",
-                            "flags",
                             "note"
                           ]
                         }
