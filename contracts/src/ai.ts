@@ -15,14 +15,9 @@ export const AiQuizRequest = z.object({
 });
 export type AiQuizRequest = z.infer<typeof AiQuizRequest>;
 
-// One flag per question: ok, or a note telling the teacher what to check.
-export const AiFlag = z.object({ ok: z.boolean(), note: z.string().nullable() });
-export type AiFlag = z.infer<typeof AiFlag>;
-
-// flags[i] belongs to questions[i]. note says when fewer questions passed than were asked for.
+// Only questions that passed every check. note says when fewer passed than were asked for.
 export const AiQuizResult = z.object({
   questions: z.array(Question),
-  flags: z.array(AiFlag),
   note: z.string().nullable(),
 });
 export type AiQuizResult = z.infer<typeof AiQuizResult>;

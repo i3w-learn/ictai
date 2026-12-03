@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { AiQuizRequest } from '@ict/contracts';
 import type { Llm, LlmRequest } from '../src/modules/ai/llm-client.js';
-import { checkQuestion, cleanText, QuizGenerator } from '../src/modules/ai/quiz-generator.js';
+import { checkQuestion, cleanText, QuizGenerator, shuffleOptions } from '../src/modules/ai/quiz-generator.js';
 
 type Raw = { text: string; options: string[]; correct: number };
 
@@ -22,7 +22,8 @@ function scripted(replies: unknown[]) {
 const classId = randomUUID();
 const req = (over: Partial<AiQuizRequest> = {}): AiQuizRequest =>
   ({ classId, subject: 'Maths', topic: 'Fractions', count: 3, language: 'en', ...over });
-const gen = (llm: Llm) => new QuizGenerator(llm, (id) => (id === classId ? '7' : null));
+// A random number just under 1 makes the shuffle keep the order, so these tests see the options as written.
+const gen = (llm: Llm, random = () => 0.999) => new QuizGenerator(llm, (id) => (id === classId ? '7' : null), random);
 const signal = () => new AbortController().signal;
 
 const q = (n: number, correct = 1): Raw => ({ text: `Question ${n}?`, options: [`a${n}`, `b${n}`, `c${n}`, `d${n}`], correct });
@@ -64,7 +65,7 @@ describe('QuizGenerator', () => {
     expect(out.questions[0]).toMatchObject({ text: 'Which is 1/2?', options: ['1/2', '1/3', '1/4', '1/5'] });
   });
 
-  it('returns checked questions with ok flags', async () => {
+  it('returns the questions that pass the second check', async () => {
     const { llm } = scripted([
       { questions: [q(0), q(1), q(2)] },
       { answers: [rightPick(0, 1), rightPick(1, 1), rightPick(2, 1)] },
@@ -72,18 +73,56 @@ describe('QuizGenerator', () => {
     const out = await gen(llm).generate(req(), signal());
     expect(out.questions).toHaveLength(3);
     expect(out.questions[0]).toEqual({ ...q(0), marks: 1 });
-    expect(out.flags).toEqual([{ ok: true, note: null }, { ok: true, note: null }, { ok: true, note: null }]);
+    expect(out).not.toHaveProperty('flags');
     expect(out.note).toBeNull();
   });
 
-  it('flags a question when the second answer differs', async () => {
-    const { llm } = scripted([
+  it('throws away a question when the second answer differs, and writes new ones in its place', async () => {
+    const { llm, requests } = scripted([
       { questions: [q(0), q(1), q(2)] },
       { answers: [rightPick(0, 1), (rightPick(1, 1) + 1) % 4, -1] },
+      { questions: [q(3), q(4)] },
+      { answers: [rightPick(0, 1), rightPick(1, 1)] },
     ]);
     const out = await gen(llm).generate(req(), signal());
-    const check = { ok: false, note: 'Please check: the AI gave a different answer when asked again.' };
-    expect(out.flags).toEqual([{ ok: true, note: null }, check, check]);
+    expect(out.questions.map((x) => x.text)).toEqual(['Question 0?', 'Question 3?', 'Question 4?']);
+    expect(out.note).toBeNull();
+    // The second writing round asks for 2 and is told not to repeat any earlier question, kept or thrown away.
+    expect(requests[2]!.user).toContain('Write 2 ');
+    for (const text of ['Question 0?', 'Question 1?', 'Question 2?']) expect(requests[2]!.user).toContain(`- ${text}`);
+  });
+
+  it('does not take back a thrown-away question when the model writes it again', async () => {
+    const { llm } = scripted([
+      { questions: [q(0), q(1)] },
+      { answers: [rightPick(0, 1), -1] },
+      { questions: [q(1)] },
+      { questions: [] },
+    ]);
+    const out = await gen(llm).generate(req({ count: 2 }), signal());
+    expect(out.questions.map((x) => x.text)).toEqual(['Question 0?']);
+    expect(out.note).toBe('Only 1 of 2 questions passed the checks.');
+  });
+
+  it('gives up when no question passes the second check in any round', async () => {
+    const { llm, requests } = scripted([
+      { questions: [q(0)] }, { answers: [-1] },
+      { questions: [q(1)] }, { answers: [-1] },
+      { questions: [q(2)] }, { answers: [-1] },
+    ]);
+    await expect(gen(llm).generate(req({ count: 1 }), signal())).rejects.toMatchObject({ code: 'AI_NO_QUESTIONS' });
+    expect(requests).toHaveLength(6);
+  });
+
+  it('a second-check reply with the wrong number of answers agrees with none', async () => {
+    const llm: Llm = {
+      async json<T>(r: LlmRequest<T>) {
+        // The real client checks the reply against the schema, so do the same here.
+        const reply = r.user.includes('Write') ? { questions: [q(0), q(1)] } : { answers: [1] };
+        return r.schema.parse(reply);
+      },
+    };
+    await expect(gen(llm).generate(req({ count: 2 }), signal())).rejects.toMatchObject({ code: 'AI_NO_QUESTIONS' });
   });
 
   it('ask-again does not reveal the answer and shuffles the options', async () => {
@@ -97,20 +136,20 @@ describe('QuizGenerator', () => {
 
   it('drops bad questions', async () => {
     const bad: Raw[] = [{ ...q(0), options: ['x', 'x', 'y', 'z'] }, { ...q(1), correct: 5 }, q(2)];
-    const { llm } = scripted([{ questions: bad }, { questions: [] }, { questions: [] }, { answers: [rightPick(0, 1)] }]);
+    const { llm } = scripted([{ questions: bad }, { answers: [rightPick(0, 1)] }, { questions: [] }, { questions: [] }]);
     const out = await gen(llm).generate(req(), signal());
     expect(out.questions.map((x) => x.text)).toEqual(['Question 2?']);
   });
 
   it('drops questions in the wrong language', async () => {
     const hindi: Raw = { text: '4 का आधा क्या है?', options: ['एक', 'दो', 'तीन', 'चार'], correct: 1 };
-    const { llm } = scripted([{ questions: [hindi, q(1)] }, { questions: [] }, { questions: [] }, { answers: [rightPick(0, 1)] }]);
+    const { llm } = scripted([{ questions: [hindi, q(1)] }, { answers: [rightPick(0, 1)] }, { questions: [] }, { questions: [] }]);
     const out = await gen(llm).generate(req({ language: 'hi', count: 2 }), signal());
     expect(out.questions.map((x) => x.text)).toEqual([hindi.text]);
   });
 
   it('drops a repeated question', async () => {
-    const { llm } = scripted([{ questions: [q(0), q(0)] }, { questions: [] }, { questions: [] }, { answers: [rightPick(0, 1)] }]);
+    const { llm } = scripted([{ questions: [q(0), q(0)] }, { answers: [rightPick(0, 1)] }, { questions: [] }, { questions: [] }]);
     const out = await gen(llm).generate(req({ count: 2 }), signal());
     expect(out.questions).toHaveLength(1);
   });
@@ -118,18 +157,19 @@ describe('QuizGenerator', () => {
   it('tops up dropped questions', async () => {
     const { llm, requests } = scripted([
       { questions: [q(0), { ...q(9), correct: 7 }, { ...q(8), correct: 7 }] },
+      { answers: [rightPick(0, 1)] },
       { questions: [q(1), q(2)] },
-      { answers: [rightPick(0, 1), rightPick(1, 1), rightPick(2, 1)] },
+      { answers: [rightPick(0, 1), rightPick(1, 1)] },
     ]);
     const out = await gen(llm).generate(req(), signal());
     expect(out.questions).toHaveLength(3);
-    expect(requests[1]!.user).toContain('2 ');
+    expect(requests[2]!.user).toContain('Write 2 ');
   });
 
   it('stops after 2 extra rounds and says how many passed', async () => {
     const { llm, requests } = scripted([
-      { questions: [q(0)] }, { questions: [] }, { questions: [] },
-      { answers: [rightPick(0, 1)] },
+      { questions: [q(0)] }, { answers: [rightPick(0, 1)] },
+      { questions: [] }, { questions: [] },
     ]);
     const out = await gen(llm).generate(req(), signal());
     expect(out.note).toBe('Only 1 of 3 questions passed the checks.');
@@ -146,5 +186,29 @@ describe('QuizGenerator', () => {
     ctl.abort();
     const { llm } = scripted([{ questions: [q(0)] }]);
     await expect(gen(llm).generate(req(), ctl.signal)).rejects.toThrow();
+  });
+});
+
+describe('shuffleOptions', () => {
+  it('keeps the same four options and still points at the right one', () => {
+    for (let run = 0; run < 200; run++) {
+      const before = q(run, run % 4);
+      const after = shuffleOptions(before);
+      expect([...after.options].sort()).toEqual([...before.options].sort());
+      expect(after.options[after.correct]).toBe(before.options[before.correct]);
+    }
+  });
+
+  it('moves the right answer to every position over many runs', () => {
+    const seen = new Set<number>();
+    for (let run = 0; run < 200; run++) seen.add(shuffleOptions(q(0, 1)).correct);
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('the quiz maker hands out shuffled options', async () => {
+    // A random number of 0 always swaps with the first place: a b c d becomes b c d a.
+    const { llm } = scripted([{ questions: [q(0, 0)] }, { answers: [rightPick(0, 0)] }]);
+    const out = await gen(llm, () => 0).generate(req({ count: 1 }), signal());
+    expect(out.questions[0]).toMatchObject({ options: ['b0', 'c0', 'd0', 'a0'], correct: 3 });
   });
 });

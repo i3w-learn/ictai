@@ -1,0 +1,118 @@
+<title>ICT App Status</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+  /* Layout: a plain document. One reading column, headings and lists, a small status label beside each heading. */
+  :root {
+    --bg: #ffffff;
+    --fg: #1b1d22;
+    --muted: #5a5f6b;
+    --rule: #dfe2e8;
+    --done: #1f7a4d;
+    --wait: #9a6400;
+    --todo: #b23b2e;
+    --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181d; --fg: #eceef2; --muted: #a4a9b6; --rule: #2e323b;
+      --done: #5fcf97; --wait: #e6b450; --todo: #f08a7c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --fg: #eceef2; --muted: #a4a9b6; --rule: #2e323b;
+    --done: #5fcf97; --wait: #e6b450; --todo: #f08a7c;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 1rem;
+    line-height: 1.6;
+    padding-block: 3rem 4rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .doc { max-width: 42rem; margin-inline: auto; display: flex; flex-direction: column; gap: 2.25rem; }
+
+  header { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--rule); }
+  h1 { font-family: var(--display); font-weight: 600; font-size: 2rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+  .sub { color: var(--muted); margin: 0; }
+
+  section { display: flex; flex-direction: column; gap: 0.75rem; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; line-height: 1.3; margin: 0; }
+  .label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tone); }
+  .note { color: var(--muted); margin: 0; }
+  p { margin: 0; }
+
+  ul, ol { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  li { padding-left: 0.2rem; }
+  li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+  strong { font-weight: 600; }
+
+  .done { --tone: var(--done); }
+  .wait { --tone: var(--wait); }
+  .todo { --tone: var(--todo); }
+
+  @media (max-width: 30rem) { h1 { font-size: 1.6rem; } }
+</style>
+
+<div class="doc">
+  <header>
+    <h1>ICT App: where things stand</h1>
+    <p class="sub">Status on 27 November 2026</p>
+  </header>
+
+  <section class="done">
+    <div class="head"><h2>Done and merged</h2><span class="label">Merged</span></div>
+    <p class="note">Everything here is on the main branch and passes GitHub's Windows build.</p>
+    <ul>
+      <li><strong>Sign-in and setup:</strong> student sign-in by class, section and roll number, staff accounts, and lab PCs joining the Server PC.</li>
+      <li><strong>Library:</strong> videos and books (PDF) served from the Server PC with no internet.</li>
+      <li><strong>Locked videos and books:</strong> a copied file plays in no other program.</li>
+      <li><strong>School name over videos:</strong> written faintly on every playing video, so a filmed copy shows where it came from.</li>
+      <li><strong>Teaching on the board:</strong> showing a video, book or whiteboard to the class, with pen drawing and students asking for the pen.</li>
+      <li><strong>Board window:</strong> one button puts only the lesson on a board plugged into the Server PC, and the controls stay on the Server PC.</li>
+      <li><strong>Quizzes:</strong> made by hand or by AI, played live, as practice, or in teams, with results for the teacher.</li>
+      <li><strong>Student screens:</strong> things to do, my work, my notes, notices, "how I am doing", and the AI tutor.</li>
+      <li><strong>Admin:</strong> classes, students, devices and the activity log.</li>
+      <li><strong>Attendance:</strong> signing in marks a student present, and the teacher can change it.</li>
+      <li><strong>Lock student screens:</strong> one PC or the whole lab, and by itself when no class is booked.</li>
+      <li><strong>Locked-down student app:</strong> no right-click, print, save or download.</li>
+      <li><strong>Office files:</strong> Word, Excel and PowerPoint go into the library as PDFs. This needs LibreOffice on the Server PC.</li>
+      <li><strong>Polls:</strong> one quick question to the class, not scored.</li>
+      <li><strong>Activities:</strong> interactive items that run offline and report a score.</li>
+      <li><strong>Plan a lesson with AI:</strong> a topic goes in, and a timed plan comes out.</li>
+      <li><strong>English or Marathi:</strong> every screen is in both: student, teacher and admin.</li>
+      <li><strong>App icon:</strong> the purple badge with the graduation cap, also on the setup files.</li>
+    </ul>
+  </section>
+
+  <section class="todo">
+    <div class="head"><h2>Not done</h2><span class="label">To do</span></div>
+    <ul>
+      <li><strong>Hand test on real Windows PCs.</strong> Everything above has only run on the Mac and in GitHub's automatic Windows build.</li>
+      <li><strong>A Marathi speaker must read the wording.</strong> The Marathi was written by an AI model.</li>
+      <li><strong>Messages from the server are still in English,</strong> for example "Wrong password".</li>
+      <li><strong>New Windows pack.</strong> The newest installers are in GitHub's build results; the pack handed to the lab is still the old one.</li>
+    </ul>
+  </section>
+
+  <section class="wait">
+    <div class="head"><h2>WhatsApp support</h2><span class="label">Shipped, not tested</span></div>
+    <p>Support over WhatsApp is shipped. It has not been tested yet.</p>
+  </section>
+
+  <section class="todo">
+    <div class="head"><h2>Blockers</h2><span class="label">Blocked</span></div>
+    <ul>
+      <li><strong>VR app.</strong> Building the screens (the UI part) is on hold right now.</li>
+      <li><strong>PRAXIS license ID.</strong> The lab needs it to activate the Server PC: it sets the School ID, how many PCs are allowed, and the valid-until date. The features that need it are the licence check and lock-out, the shared library, app updates and daily usage totals. None of the licence part is built in this app yet.</li>
+    </ul>
+  </section>
+</div>

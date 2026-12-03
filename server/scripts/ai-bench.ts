@@ -18,7 +18,7 @@ console.log(`Model: ${runtime.installed()?.name ?? 'not installed'}. Loading…`
 await runtime.ensureReady();
 
 const llm = new LlamaServerLlm(runtime);
-const csv = ['topic,language,question,options,right_answer,flagged,seconds,teacher_says_correct'];
+const csv = ['topic,language,question,options,right_answer,seconds,teacher_says_correct'];
 const cell = (s: string | number) => `"${String(s).replaceAll('"', '""')}"`;
 const times: number[] = [];
 
@@ -32,9 +32,9 @@ for (const line of readFileSync(topicsFile, 'utf8').split('\n').map((l) => l.tri
   );
   const seconds = Math.round((Date.now() - started) / 1000);
   times.push(seconds);
-  console.log(`${topic}: ${out.questions.length} questions, ${out.flags.filter((f) => !f.ok).length} flagged, ${seconds}s`);
-  out.questions.forEach((q, i) =>
-    csv.push([topic, language, q.text, q.options.join(' | '), q.options[q.correct]!, out.flags[i]!.ok ? '' : 'yes', seconds, ''].map(cell).join(',')));
+  console.log(`${topic}: ${out.questions.length} of ${count} questions, ${seconds}s`);
+  out.questions.forEach((q) =>
+    csv.push([topic, language, q.text, q.options.join(' | '), q.options[q.correct]!, seconds, ''].map(cell).join(',')));
 }
 
 const file = `ai-bench-${new Date().toISOString().slice(0, 10)}-${language}.csv`;
