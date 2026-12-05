@@ -89,6 +89,7 @@ export class DeviceEnrolmentService {
         ...d,
         connected: d.status === 'active' && d.lastSeen !== null && now - d.lastSeen <= CONNECTED_WITHIN_MS,
         locked: this.locks.has(d.id),
+        message: this.locks.messageOf(d.id),
         student: st ? { name: seesClass(scope, st.classId) ? st.name : null, className: st.className } : null,
       };
     });

@@ -48,6 +48,12 @@ export class SessionRepository {
     this.db.prepare('DELETE FROM sessions WHERE device_id = ?').run(deviceId);
   }
 
+  // The student signed in on one lab PC, for a teacher who signs them out from the Devices panel.
+  // A teacher's own sign-in on the same PC is left alone. Returns how many sign-ins ended.
+  deleteStudentsOnDevice(deviceId: string): number {
+    return this.db.prepare(`DELETE FROM sessions WHERE kind = 'student' AND device_id = ?`).run(deviceId).changes;
+  }
+
   // The lab PC a student is using right now, if it is not `exceptDeviceId`. Dead sessions do not count.
   liveStudentDevice(studentId: string, exceptDeviceId: string, now: number): string | undefined {
     return this.db

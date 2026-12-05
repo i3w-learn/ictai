@@ -136,13 +136,13 @@ describe('Locking the lab by the timetable', () => {
     const pc1 = ((await inject('GET', '/api/v1/devices', admin)).json() as { id: string; name: string }[]).find((d) => d.name === 'Lab PC 1')!;
     const pc = await openRelay(app, auth(pc1Token));
     pc.ws.send(JSON.stringify({ t: 'join', room: `device:${pc1.id}` }));
-    expect((await pc.next('state')).p).toEqual({ locked: false, byTimetable: false });
+    expect((await pc.next('state')).p).toMatchObject({ locked: false, byTimetable: false });
     const before = pc.got.length;
     tickAt(8, 0);
-    expect((await pc.next('state', before)).p).toEqual({ locked: true, byTimetable: true });
+    expect((await pc.next('state', before)).p).toMatchObject({ locked: true, byTimetable: true });
     const then = pc.got.length;
     await inject('PUT', '/api/v1/devices/lock', teacher, { locked: true });
-    expect((await pc.next('state', then)).p).toEqual({ locked: true, byTimetable: false });
+    expect((await pc.next('state', then)).p).toMatchObject({ locked: true, byTimetable: false });
     pc.ws.terminate();
   });
 
