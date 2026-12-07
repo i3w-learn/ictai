@@ -152,7 +152,7 @@ export function createContainer(opts: {
 
   const attendance = new AttendanceService(now, repos.attendance, repos.classes, repos.students, audit);
 
-  const screenLocks = new ScreenLocks(repos.devices, relay, audit);
+  const screenLocks = new ScreenLocks(repos.devices, relay, audit, repos.sessions);
 
   const firstAdmin = () => db.prepare("SELECT id FROM users WHERE role = 'super_admin' AND status = 'active' ORDER BY created_at LIMIT 1").pluck().get() as string | undefined;
 

@@ -47,6 +47,10 @@ export class DeviceRepository {
     return !!this.db.prepare(`SELECT 1 FROM devices WHERE id = ? AND status = 'active'`).get(id);
   }
 
+  isActiveLabPc(id: string): boolean {
+    return !!this.db.prepare(`SELECT 1 FROM devices WHERE id = ? AND status = 'active' AND kind = 'lab_pc'`).get(id);
+  }
+
   // Returns false when there is no such device in the lab.
   retire(id: string): boolean {
     return this.db.prepare(`UPDATE devices SET status = 'retired' WHERE id = ? AND status = 'active'`).run(id).changes > 0;
@@ -56,7 +60,7 @@ export class DeviceRepository {
     this.db.prepare('UPDATE devices SET last_seen = ?, token_expires_at = ? WHERE id = ?').run(now, tokenExpiresAt, id);
   }
 
-  list(): Omit<Device, 'connected' | 'student' | 'locked'>[] {
+  list(): Omit<Device, 'connected' | 'student' | 'locked' | 'message'>[] {
     const rows = this.db
       .prepare(`SELECT id, kind, name, status, app_version, last_seen FROM devices WHERE status = 'active' ORDER BY created_at`)
       .all() as { id: string; kind: DeviceKind; name: string; status: Device['status']; app_version: string | null; last_seen: number | null }[];
