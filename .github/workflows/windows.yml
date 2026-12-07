@@ -51,9 +51,12 @@ jobs:
 
       # The key that opens our locked videos is the secret ICT_CONTENT_KEY. It is written into
       # server.cjs here and is nowhere in the code. No secret: the server is built without a key.
+      # The key for sending logs to our bucket is the secret ICT_LOG_UPLOAD_KEY, written in the same way.
+      # No secret: the server never sends its logs anywhere.
       - name: Build server bundle
         env:
           ICT_CONTENT_KEY: ${{ secrets.ICT_CONTENT_KEY }}
+          ICT_LOG_UPLOAD_KEY: ${{ secrets.ICT_LOG_UPLOAD_KEY }}
         run: pnpm --filter @ict/server build
 
       - name: Stage files
