@@ -132,15 +132,18 @@ Check on the student PC: it is **not** covered. A class is booked, so the lab is
 
 3. Server PC: **Settings**. Change the period so that it has already ended (10:00 to 10:05). Save.
 
-Check on the student PC: within 15 seconds it is covered by **The lab is closed for now** (not
+Check on the student PC: within about 15–20 seconds it is covered by **The lab is closed for now** (not
 "Look at your teacher": no teacher locked it). Press the मराठी button first on one try: the words
 must be in Marathi.
 
 4. Server PC: **Devices** → **Unlock all screens**. The student PC opens. Wait one minute: it must
    **stay** open. (A teacher's own unlock holds until the next period starts or ends.)
-5. Change the period back so that it is running now, save, and wait 15 seconds. Then change it to
-   have ended again, and save. The student PC is covered again within 15 seconds.
-6. Untick the switch and save. Within 15 seconds the student PC opens, and it does not lock again.
+5. Change the period back so that it is running now, save, and wait 20 seconds. Then change it to
+   have ended again, and save. The student PC is covered again within about 15–20 seconds.
+6. Untick the switch and save. Within about 15–20 seconds the student PC opens, and it does not lock again.
+
+(The server looks at the clock and the timetable every 15 seconds, so a change can take up to 15
+seconds to be seen, plus a moment for the network.)
 7. Server PC: Windows Start menu → **Services** → restart `ICTServer` with the switch ticked and the
    period ended. The student PC is covered within a few seconds of the service starting.
 
