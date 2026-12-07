@@ -24,6 +24,9 @@ If you have only one Windows PC, see "Only one Windows PC" at the end.
 
 Check: Windows Start menu → type `services` → open **Services** → `ICTServer` must say **Running**.
 
+Check: Start menu → **ICT App** folder → **ICT App Guide** opens the guide in the browser. The same
+`ICT-App-Guide.html` is in the download next to the installer.
+
 ## Step 2: Student PC
 
 1. Double-click `ICT-Student-Setup-<version>.exe`. Again **More info** → **Run anyway**.
