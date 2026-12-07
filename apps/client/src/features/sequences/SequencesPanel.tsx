@@ -34,7 +34,7 @@ export function SequencesPanel({ refresh }: { refresh: number }) {
   // What can be added as a step: this class's library, and for a path its work too.
   const choices: Draft[] = [
     ...library.filter((i) => i.classId === form.classId).map((i) => ({ kind: 'content' as const, refId: i.id, title: i.title })),
-    ...(form.type === 'path' ? work.filter((a) => a.classId === form.classId).map((a) => ({ kind: 'work' as const, refId: a.id, title: t('Work: {title}', { title: a.title }) })) : []),
+    ...(form.type === 'path' ? work.filter((a) => a.classId === form.classId && !a.sectionId).map((a) => ({ kind: 'work' as const, refId: a.id, title: t('Work: {title}', { title: a.title }) })) : []),
   ];
   const addStep = () => {
     const found = choices.find((c) => `${c.kind}:${c.refId}` === pick);

@@ -28,6 +28,12 @@ export class StaffRepository {
     return this.db.prepare(`SELECT ${COLUMNS} FROM users WHERE username = ?`).get(username) as StaffRow | undefined;
   }
 
+  // A deleted account keeps its row for the history, but gives up its username so a new account
+  // can take it. The space in the new name means no one can ever sign in with it.
+  releaseUsername(id: string, now: number) {
+    this.db.prepare(`UPDATE users SET username = username || ' (deleted ' || id || ')', updated_at = ? WHERE id = ? AND status = 'deleted'`).run(now, id);
+  }
+
   findById(id: string): StaffRow | undefined {
     return this.db.prepare(`SELECT ${COLUMNS} FROM users WHERE id = ?`).get(id) as StaffRow | undefined;
   }

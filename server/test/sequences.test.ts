@@ -124,4 +124,14 @@ describe('Playlists and learning paths', () => {
     expect((await inject('GET', '/api/v1/sequences', asha)).statusCode).toBe(403);
     expect((await inject('GET', '/api/v1/todo', admin)).statusCode).toBe(403);
   });
+
+  it('keeps work set for one section out of a learning path', async () => {
+    const { admin, inject, c7, video, make, c, w } = await school();
+    const sectionA = (await inject('POST', '/api/v1/sections', admin, { classId: c7.id, name: 'A' })).json();
+    const forA = (await inject('POST', '/api/v1/assignments', admin, { title: 'Section A sheet', classId: c7.id, sectionId: sectionA.id, subject: 'Maths' })).json();
+    expect(forA.sectionId).toBe(sectionA.id);
+    const res = await make(admin, { type: 'path', title: 'Section path', steps: [c(video.id), w(forA.id)] });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toMatch(/Step 2: this work is for section A only/);
+  });
 });

@@ -38,6 +38,9 @@ export class StaffAdminService {
   async addTeacher(actor: StaffPrincipal, t: NewTeacher): Promise<StaffMember> {
     this.checkClasses(t.classIds);
     const passwordHash = await hashSecret(t.password);
+    // A deleted teacher's username is free to use again.
+    const old = this.staff.findByUsername(t.username);
+    if (old?.status === 'deleted') this.staff.releaseUsername(old.id, this.now());
     const row = unique(
       () => this.staff.insertTeacher({ username: t.username, displayName: t.displayName, passwordHash, classIds: t.classIds, subjects: t.subjects, now: this.now() }),
       `Username "${t.username}" is already taken.`,
