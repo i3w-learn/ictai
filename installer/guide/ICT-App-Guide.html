@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICT App guide: from installing to using it every day</title>
+<style>
+  /* Works with no internet: no web fonts, no pictures from outside. Prints on A4. */
+  :root { --ink: #1f1a2e; --muted: #5d566e; --line: #e4dfd6; --bg: #faf7f2; --card: #ffffff; --accent: #5b3fd6; --soft: #efedff; --warn: #fbebeb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.4rem; margin: 44px 0 10px; padding-top: 14px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 26px 0 6px; }
+  p, li { max-width: 72ch; }
+  .lead { color: var(--muted); font-size: 1.05rem; margin: 0 0 18px; }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 22px; columns: 2; column-gap: 28px; }
+  .toc li { margin: 2px 0; break-inside: avoid; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; background: var(--card); margin: 10px 0 16px; font-size: 0.95rem; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .box { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 8px; padding: 10px 16px; margin: 12px 0; }
+  .box.warn { border-left-color: #c0392b; background: var(--warn); }
+  b.k { background: var(--soft); border-radius: 4px; padding: 0 5px; font-weight: 600; white-space: nowrap; }
+  code { background: #f0efec; border-radius: 4px; padding: 1px 5px; font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
+  ol li, ul li { margin: 4px 0; }
+  .muted { color: var(--muted); }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    main { max-width: none; padding: 0; }
+    h2 { break-before: page; border-top: 0; }
+    .toc { columns: 2; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>ICT App guide</h1>
+<p class="lead">From installing to using it every day: how to set up the Server PC, the student PCs and the smart board, connect them, and use every feature. The lab needs no internet.</p>
+
+<ol class="toc">
+  <li><a href="#what">What you have</a></li>
+  <li><a href="#before">Before you start</a></li>
+  <li><a href="#server">Install the Server PC</a></li>
+  <li><a href="#students">Install the student PCs</a></li>
+  <li><a href="#board">The smart board</a></li>
+  <li><a href="#connect">How the PCs connect</a></li>
+  <li><a href="#setup">First-day setup (Super Admin)</a></li>
+  <li><a href="#teacher">Every day: teachers</a></li>
+  <li><a href="#show">Show to class, pen and whiteboard</a></li>
+  <li><a href="#quiz">Quizzes, practice, teams and polls</a></li>
+  <li><a href="#student">Every day: students</a></li>
+  <li><a href="#admin">Super Admin only</a></li>
+  <li><a href="#addons">Add-ons: videos, AI, Word files</a></li>
+  <li><a href="#night">Switching off at night, backups</a></li>
+  <li><a href="#help">If something goes wrong</a></li>
+</ol>
+
+<h2 id="what">1. What you have</h2>
+<table>
+  <tr><th>File</th><th>Put it on</th><th>What it does</th></tr>
+  <tr><td><code>ICT-Setup-x.y.z.exe</code></td><td>The <b>Server PC</b>, and the <b>smart board</b> PC if the board has its own PC</td><td>Asks “What is this PC?”. As <b>Server PC</b> it installs the school server (it keeps all the school's data) and the staff app. As <b>Smart board</b> it installs only the app.</td></tr>
+  <tr><td><code>ICT-Student-Setup-x.y.z.exe</code></td><td>Every <b>student lab PC</b> (up to 60)</td><td>Installs the student app. It asks nothing and opens straight on the student sign-in.</td></tr>
+  <tr><td><code>ICT-App-Guide.html</code></td><td>Any PC</td><td>This guide. It is also installed with the app: Start menu → <b>ICT App Guide</b>.</td></tr>
+</table>
+<p>Student data never leaves the Server PC. Nothing here needs the internet.</p>
+
+<h2 id="before">2. Before you start</h2>
+<ul>
+  <li><b>All PCs on the same network</b>: the same switch by cable (best), or the same Wi-Fi.</li>
+  <li><b>Windows 10 or 11, 64-bit</b>, on every PC.</li>
+  <li>On the <b>Server PC</b>, set the network to <b>Private</b>: Windows Settings → Network &amp; internet → your network → <b>Private network</b>. On a Public network Windows hides the server from the lab PCs.</li>
+  <li>The Server PC must be <b>on</b> while the lab is in use. Lab PCs can be switched on and off any time.</li>
+  <li>Choose the Super Admin's username and a password of 8 letters or more. Write them down and keep them safe.</li>
+</ul>
+<div class="box">Install the Server PC first, then the student PCs. A student PC looks for the server as soon as it opens.</div>
+
+<h2 id="server">3. Install the Server PC</h2>
+<ol>
+  <li>Copy <code>ICT-Setup-x.y.z.exe</code> to the Server PC and double-click it.</li>
+  <li>Windows may say “Windows protected your PC”. Press <b class="k">More info</b>, then <b class="k">Run anyway</b>.</li>
+  <li>On “What is this PC?” choose <b class="k">Server PC</b>.</li>
+  <li>On “First admin account” type the Super Admin's username and password.</li>
+  <li>Finish. The app opens. Sign in with that username and password.</li>
+</ol>
+<p>What the installer sets up for you:</p>
+<ul>
+  <li>The school server runs as a Windows service named <code>ICTServer</code>. It starts by itself when Windows starts, even before anyone signs in to Windows.</li>
+  <li>The school's data is kept in <code>C:\ProgramData\ICT App\server\</code>.</li>
+  <li>The Windows firewall is opened for the lab only: TCP <code>7700</code> and UDP <code>7701</code> on Private networks.</li>
+</ul>
+<p><b>Check:</b> Start menu → type <code>services</code> → open <b>Services</b> → <code>ICTServer</code> says <b>Running</b>.</p>
+
+<h2 id="students">4. Install the student PCs</h2>
+<ol>
+  <li>On each lab PC, double-click <code>ICT-Student-Setup-x.y.z.exe</code> (again <b class="k">More info</b> → <b class="k">Run anyway</b> if Windows asks).</li>
+  <li>It asks nothing. The app opens and finds the Server PC by itself.</li>
+  <li>The PC joins the lab and gets a name, such as “Lab PC 1”.</li>
+</ol>
+<p>The app opens by itself every time the lab PC starts.</p>
+<p><b>Check:</b> on the Server PC, <b>School</b> → <b>Devices</b> lists the PC as <b>Connected</b>.</p>
+<div class="box">When every lab PC has joined, the Super Admin can press <b class="k">Lock the lab</b> (School → Devices) so no new PC can join. Press <b class="k">Unlock the lab</b> to add a PC later.</div>
+
+<h2 id="board">5. The smart board</h2>
+<h3>A board that is only a screen on the Server PC's cable (HDMI)</h3>
+<p>Nothing to install. In Windows, press <b class="k">Windows + P</b> and choose <b>Extend</b>. In the app press <b class="k">Open on the board</b> (top bar): a second window fills the board with only the lesson (video, book page or whiteboard). The controls stay on the Server PC. The teacher can write on the board by touch.</p>
+<h3>A board with its own PC</h3>
+<ol>
+  <li>Install <code>ICT-Setup-x.y.z.exe</code> on the board's PC and choose <b class="k">Smart board</b>.</li>
+  <li>It finds the Server PC and joins the same lab, like a student PC.</li>
+</ol>
+
+<h2 id="connect">6. How the PCs connect</h2>
+<p>Every PC with the app looks for the Server PC on the school network and shows it on <b>Find the school server</b>. Press <b class="k">Connect</b> next to it.</p>
+<ul>
+  <li><b>Not found?</b> Type the Server PC's address in <b>Or type the server address</b> and press <b class="k">Connect</b>. To find the address on the Server PC: Start → <code>cmd</code> → type <code>ipconfig</code> → the <b>IPv4 Address</b>, for example <code>192.168.1.20</code>.</li>
+  <li>The top bar shows <b>Connected</b> while the PC can reach the server.</li>
+  <li><b class="k">Change server</b> (top bar, before signing in): use it only when the Server PC was installed again from nothing. The PC then joins the lab again.</li>
+  <li><b class="k">Reset device</b>: makes this PC forget what it is (Server PC, student PC or board) and start setup again. It asks before it wipes anything.</li>
+</ul>
+<p>The app checks it is talking to <i>your</i> Server PC. If it ever says “This is not the server this device was set up with”, the Server PC was reinstalled: press <b class="k">Change server</b>, then <b class="k">Yes</b>, and connect again.</p>
+
+<h2 id="setup">7. First-day setup (Super Admin)</h2>
+<p>Sign in on the Server PC as the Super Admin and do these once, in this order.</p>
+<ol>
+  <li><b>System</b> → school name, and the <b>periods of the day</b> (name, start and end time). Choose whether teachers may use AI, and whether lab PCs lock themselves when no class is booked in the lab. <b class="k">Save</b>.</li>
+  <li><b>School</b> → <b>Students</b>: add each class (<b class="k">Add class</b>, for example <code>6</code>) and, if you have them, its sections (<b class="k">Add section</b>, for example <code>A</code>).</li>
+  <li>Add students: one at a time (name and roll number → <b class="k">Add student</b>), or many at once with <b class="k">Add from a file</b>.
+    <div class="box">The file is a CSV from Excel (File → Save as → CSV). One student per line, with a heading row <code>Name, Roll no, Section</code>. Without a heading the columns are read in that order. The app lists any line it left out, and why.</div></li>
+  <li><b>School</b> → teachers: add each teacher with a username and password, and choose their <b>classes</b> and <b>subjects</b>. A teacher sees and changes only their own classes and subjects.</li>
+  <li><b>School</b> → <b>Timetable</b>: book the lab for each class's periods.</li>
+  <li>Install the student PCs (section 4), then <b class="k">Lock the lab</b>.</li>
+</ol>
+
+<h2 id="teacher">8. Every day: teachers</h2>
+<p>Sign in on the Server PC with your username and password. The menu on the left:</p>
+<table>
+  <tr><th>Page</th><th>What is on it</th></tr>
+  <tr><td><b>Today</b></td><td>How students are doing (print, save as PDF, <b>Download for Excel</b>) · <b>Attendance</b> · <b>Quizzes</b> (with <b>Ask AI</b>, <b>Plan a lesson</b>, <b>Make quiz with AI</b>) · <b>Polls</b></td></tr>
+  <tr><td><b>Teach</b></td><td><b>Library</b> and <b>Whiteboard</b> · playlists and learning paths · <b>Work</b> to set and mark · <b>Notices</b></td></tr>
+  <tr><td><b>Videos</b></td><td>The videos for your classes</td></tr>
+  <tr><td><b>Reports</b></td><td>Report cards</td></tr>
+  <tr><td><b>School</b></td><td>Timetable · students and classes · <b>Devices</b> (lab PCs, lock screens)</td></tr>
+  <tr><td><b>System</b></td><td>Super Admin only (section 12)</td></tr>
+</table>
+
+<h3>Attendance</h3>
+<p>A student who signs in on a lab PC is marked <b>present</b> for the day, with the time. On <b>Today</b> → <b>Attendance</b>, pick the class and day; press <b class="k">Mark absent</b> or <b class="k">Mark present</b> to change it, also for a day gone by.</p>
+
+<h3>Library</h3>
+<ol>
+  <li><b>Teach</b> → <b>Library</b>: type a title, choose the class and subject (a chapter if you like).</li>
+  <li><b class="k">Choose File</b> (PDF, picture, video, sound, an activity, or Word/Excel/PowerPoint, up to 512 MB) → <b class="k">Add file</b>. Or paste a web link → <b class="k">Add link</b>.</li>
+  <li>Students of that class see it under <b>My books</b>.</li>
+</ol>
+<p class="muted">Word, Excel and PowerPoint files are turned into PDFs. That needs LibreOffice on the Server PC (section 13).</p>
+
+<h3>Playlists and learning paths</h3>
+<p><b>Teach</b>: put library items in order as a <b>playlist</b>, or mix library items and work as a <b>learning path</b>. Students tick them off step by step under <b>Things to do</b>. A learning path is for the whole class, so it takes only work set for the whole class.</p>
+
+<h3>Work</h3>
+<p><b>Teach</b> → <b>Work</b>: title, class (and section if only one section), subject, due date, marks out of, and what students should do → <b class="k">Set this work</b>. Students hand it in under <b>My work</b>. Open it to read the answers and give marks.</p>
+
+<h3>Notices</h3>
+<p><b>Teach</b> → <b>Notices</b>: a title, for one class or the whole school, and an optional end date → <b class="k">Put up notice</b>. It shows on students' home page at once.</p>
+
+<h3>Report cards</h3>
+<p><b>Reports</b>: make the cards for a class and term from quiz results and marked work, add remarks, then publish and print. The Super Admin can freeze a card so it never changes.</p>
+
+<h3>Lock the screens</h3>
+<p><b>School</b> → <b>Devices</b>: <b class="k">Lock all screens</b> covers every lab PC with “Look at your teacher” within a second. <b class="k">Lock screen</b> on one PC's line locks only that PC. <b class="k">Unlock all screens</b> gives them back. A locked PC stays locked if it is restarted.</p>
+
+<h2 id="show">9. Show to class, pen and whiteboard</h2>
+<table>
+  <tr><th>On the Server PC</th><th>What the students see</th></tr>
+  <tr><td>Library item → <b class="k">Open</b> → <b class="k">Show to Class 6</b></td><td>The same PDF, picture or video, on every PC of that class</td></tr>
+  <tr><td><b class="k">Next</b> / <b class="k">Back</b></td><td>The page turns with you</td></tr>
+  <tr><td>Press the <b>Pen</b> and write</td><td>The same writing, in the same place</td></tr>
+  <tr><td>Play, pause or skip a video</td><td>Their video plays, pauses and skips at the same moment</td></tr>
+  <tr><td><b>Teach</b> → <b class="k">Whiteboard</b> → class → <b class="k">Start whiteboard</b>, <b class="k">Add page</b></td><td>The board and every page</td></tr>
+  <tr><td>A student presses <b class="k">Ask for the pen</b>; you press <b class="k">Allow</b></td><td>That student gets pen tools; what they write shows on your screen. <b class="k">Take the pen back</b> ends it.</td></tr>
+  <tr><td><b class="k">Stop showing</b></td><td>Their home page again</td></tr>
+</table>
+<p>With a board on the Server PC's cable, <b class="k">Open on the board</b> shows the lesson alone on the board while you keep the controls.</p>
+
+<h2 id="quiz">10. Quizzes, practice, teams and polls</h2>
+<h3>A live quiz (Lab Mode)</h3>
+<ol>
+  <li><b>Today</b> → <b class="k">New quiz</b> → class, subject, questions (tick the right answer, marks, minutes per question) → save. Or <b class="k">Make quiz with AI</b> (section 13).</li>
+  <li><b class="k">Start Lab Mode</b>. The quiz pops up on the class's PCs; students press <b class="k">Join the quiz</b>.</li>
+  <li><b class="k">Start quiz</b>. Every question has a clock. You see who answered and the live score.</li>
+  <li><b class="k">End quiz</b>. Students see their score. Results go to <b>How students are doing</b> and report cards.</li>
+</ol>
+<h3>In teams</h3>
+<p>Before <b class="k">Start Lab Mode</b>, choose <b>2</b>, <b>3</b> or <b>4 teams</b>. Each student sees their team's colour. A team's score is the average of its members. At the end everyone sees the teams' places.</p>
+<h3>As practice</h3>
+<p>On the quiz's line press <b class="k">Give as practice</b>. Students find it under <b>Things to do</b> → <b>Practice quizzes</b>. There is no clock; they may try again, and the best try is kept. You see each student's tries and best score. Practice does not count in results or report cards. <b class="k">End practice</b> closes it.</p>
+<h3>A poll</h3>
+<p><b>Today</b> → <b>Polls</b> → class → a question with your options, or <b>1 to 5 stars</b> → <b class="k">Ask the class</b>. It pops up on students' screens; the bars grow as they answer. There are no names and no marks. Asking a new poll closes the old one; <b class="k">Close poll</b> ends it.</p>
+
+<h2 id="student">11. Every day: students</h2>
+<ol>
+  <li>On a lab PC, press your <b>class</b>, type your <b>roll number</b> (and pick your section or name if the app asks) → <b class="k">Next</b> → <b class="k">Yes, that is me</b>.</li>
+  <li>You are marked present for the day.</li>
+</ol>
+<table>
+  <tr><th>Student page</th><th>What it is for</th></tr>
+  <tr><td><b>Home</b></td><td>Today's lab period, notices, books, results and things to do</td></tr>
+  <tr><td>Live quiz</td><td>Pops up when the teacher opens one: <b class="k">Join the quiz</b></td></tr>
+  <tr><td><b>My books</b></td><td>PDFs, pictures, videos, sound, links and activities from the library</td></tr>
+  <tr><td><b>Videos</b></td><td>The videos for your class</td></tr>
+  <tr><td><b>Things to do</b></td><td>Playlists, learning paths and practice quizzes</td></tr>
+  <tr><td><b>My work</b></td><td>Work the teacher set: write your answer and hand it in; see your mark</td></tr>
+  <tr><td><b>How I am doing</b></td><td>Your quiz results by subject</td></tr>
+  <tr><td><b>My notes</b></td><td>Your own notes</td></tr>
+  <tr><td><b>Ask a question</b></td><td>An AI tutor that gives hints (when the AI kit is on the Server PC)</td></tr>
+  <tr><td><b>Settings</b></td><td>Text size, stronger colours, easy-to-read letters. They follow you to any lab PC.</td></tr>
+</table>
+<p>Press <b>मराठी</b> or <b>English</b> in the top bar to change the language. Each PC remembers it.</p>
+<p class="muted">On a student PC there is no right-click menu, no printing and no saving or downloading. To keep students inside the app, use Windows' own kiosk setting (“Assigned access”).</p>
+
+<h2 id="admin">12. Super Admin only</h2>
+<ul>
+  <li><b>Teachers</b>: add, change, reset a password, delete. A deleted teacher's username can be given to a new teacher.</li>
+  <li><b>Students and classes</b>: add, change, delete, add from a file; at year end <b class="k">Move all to class</b> moves a whole class up (it refuses if a student with the same name and roll number is already in the new class).</li>
+  <li><b>Devices</b>: see which lab PCs are connected, remove one, <b class="k">Lock the lab</b> / <b class="k">Unlock the lab</b>.</li>
+  <li><b>System</b>: school name, periods, AI on or off for teachers, and lab PCs locking themselves when the timetable has no class in the lab (“The lab is closed for now”).</li>
+  <li><b>System</b> → activity log: who did what, and when.</li>
+  <li><b>Reports</b>: what each teacher has done; freeze a report card for good.</li>
+  <li>Notices for the whole school.</li>
+</ul>
+
+<h2 id="addons">13. Add-ons: videos, AI, Word files</h2>
+<h3>Our videos and books</h3>
+<p>Some videos and books come with the app and are added to the library the first time the server starts. A video pack comes as a folder with <code>add-videos.bat</code>: double-click it on the Server PC and say <b>Yes</b> when Windows asks. After about a minute every video is under <b>Videos</b>, by class. These files end in <code>.ictlock</code> and play only inside the ICT App; the school's name shows faintly on the picture.</p>
+<h3>AI (quizzes, lesson plans, Ask AI, the student tutor)</h3>
+<p>The AI runs on the Server PC, with no internet. It is a separate kit carried on a USB drive (exFAT or NTFS):</p>
+<ol>
+  <li>Copy the kit's files (<code>manifest.json</code>, the model file, and <code>llama-server.exe</code> with its <code>.dll</code> files) into <code>C:\ProgramData\ICT App\server\ai\</code>.</li>
+  <li>Nothing needs restarting. The first AI request takes a few minutes while the model loads.</li>
+</ol>
+<p>The kit's model needs about 40 GB of free memory and 30 GB of free disk on the Server PC. The full steps are in <code>installer/ai-kit/README.md</code>. AI writes <b>drafts</b>: a teacher reads every question before saving. The Super Admin can switch AI off in <b>System</b>.</p>
+<h3>Word, Excel and PowerPoint files</h3>
+<p>Install <b>LibreOffice</b> on the Server PC (its Windows installer is about 350 MB; carry it on a pen drive). After that, such files added to the library become PDFs. Without it, the app says LibreOffice is needed and adds nothing.</p>
+
+<h2 id="night">14. Switching off at night, backups</h2>
+<ul>
+  <li>Switch every PC off at night as usual. In the morning switch on the <b>Server PC first</b>; the server starts by itself with Windows. Lab PCs open the app and reconnect by themselves.</li>
+  <li>Updating: run the new <code>ICT-Setup</code> on the Server PC over the old one. The school's data and the admin password stay.</li>
+  <li><b>Back up</b> the school's data once a week: Services → <code>ICTServer</code> → <b>Stop</b>; copy the folder <code>C:\ProgramData\ICT App\server</code> to a pen drive; then <b>Start</b> <code>ICTServer</code> again.</li>
+</ul>
+
+<h2 id="help">15. If something goes wrong</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>A student PC says “Nothing found yet”</td><td>On the Server PC set the network to <b>Private</b> (section 2), then press <b class="k">Search again</b>.</td></tr>
+  <tr><td>Still not found</td><td>Type the Server PC's address in “Or type the server address” (section 6).</td></tr>
+  <tr><td>Not found on Wi-Fi</td><td>Some Wi-Fi stops PCs talking to each other. Use a cable and a switch.</td></tr>
+  <tr><td>“This is not the server this device was set up with”</td><td>The Server PC was reinstalled: <b class="k">Change server</b> → <b class="k">Yes</b> → connect again.</td></tr>
+  <tr><td><code>ICTServer</code> is not Running</td><td>Open <code>C:\ProgramData\ICT App\server\startup.log</code>. It says why.</td></tr>
+  <tr><td>Forgot the Super Admin password</td><td>Start → <code>cmd</code> → run as administrator → go to the folder with the installer → <code>ICT-Setup-x.y.z.exe /AdminPassword=new-password</code> (add <code>/AdminUser=name</code> if the account is not <code>admin</code>) → choose <b>Server PC</b>. The school's data stays.</td></tr>
+  <tr><td>A PC was removed from the lab by mistake</td><td>On that PC press <b class="k">Reset device</b> and set it up again (the lab must be unlocked).</td></tr>
+  <tr><td>Anything else</td><td>Copy <code>C:\ProgramData\ICT App\server\events.log</code> (the server's diary) and send it with a screenshot.</td></tr>
+</table>
+<p class="muted">Start again from nothing: Windows Settings → Apps → uninstall <b>ICT App</b>. To also wipe the school's data, delete <code>C:\ProgramData\ICT App</code> on the Server PC.</p>
+
+</main>
+</body>
+</html>

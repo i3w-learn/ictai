@@ -121,16 +121,24 @@ jobs:
           # Student lab PCs: the same app, no questions and no server files.
           & $iscc /DStudentOnly /DStage="$PWD\stage" installer/ict-setup.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The guide goes in each download beside the installer.
+          Copy-Item installer/guide/ICT-App-Guide.html installer/Output/
 
       - uses: actions/upload-artifact@v4
         with:
           name: ICT-Setup
-          path: installer/Output/ICT-Setup-*.exe
+          # The guide sits beside the installer in the download, so it can be read before installing.
+          path: |
+            installer/Output/ICT-Setup-*.exe
+            installer/Output/ICT-App-Guide.html
 
       - uses: actions/upload-artifact@v4
         with:
           name: ICT-Student-Setup
-          path: installer/Output/ICT-Student-Setup-*.exe
+          # The guide sits beside the installer in the download, so it can be read before installing.
+          path: |
+            installer/Output/ICT-Student-Setup-*.exe
+            installer/Output/ICT-App-Guide.html
 
   # Installs the real installer on a clean Windows machine, the way a school would, and checks
   # that the server runs as a Windows service and that add-videos.bat puts a video in the library.
@@ -157,6 +165,9 @@ jobs:
           $server = "$env:ProgramFiles\ICT App\server"
           foreach ($f in "node.exe", "server.cjs", "ict-server.exe", "ict-server.xml") { if (!(Test-Path "$server\$f")) { throw "Missing after install: $f" } }
           if ((Get-Content "$env:ProgramFiles\ICT App\install-role.txt") -ne "console") { throw "The role file does not say console" }
+          if (!(Test-Path "$env:ProgramFiles\ICT App\ICT-App-Guide.html")) { throw "The guide was not installed" }
+          if (!(Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\ICT App\ICT App Guide.lnk")) { throw "No Start menu shortcut for the guide" }
+          if (!(Test-Path "setup/ICT-App-Guide.html")) { throw "The guide is not in the download beside the installer" }
           Get-Service ICTServer | Format-List Name, Status, StartType
 
       - name: The server runs as a Windows service

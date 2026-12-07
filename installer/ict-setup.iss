@@ -49,12 +49,15 @@ SetupIconFile=..\apps\client\src-tauri\icons\icon.ico
 
 [Files]
 Source: "{#Stage}\client\ict-client.exe"; DestDir: "{app}"; Flags: ignoreversion
+; The guide from installing to everyday use, on every PC. The path is from this script's folder.
+Source: "guide\ICT-App-Guide.html"; DestDir: "{app}"; Flags: ignoreversion
 #ifndef StudentOnly
 Source: "{#Stage}\server\*"; DestDir: "{app}\server"; Flags: ignoreversion recursesubdirs; Check: IsServer
 #endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\ict-client.exe"
+Name: "{group}\ICT App Guide"; Filename: "{app}\ICT-App-Guide.html"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\ict-client.exe"
 ; Lab PCs and boards open the app when Windows starts.
 Name: "{commonstartup}\{#AppName}"; Filename: "{app}\ict-client.exe"; Check: not IsServer
