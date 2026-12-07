@@ -23,10 +23,19 @@ export const EMPTY_SETTINGS: DeviceSettings = { role: null, server: null, device
 export const baseUrl = (t: Pick<ServerTarget, 'addr' | 'port'>) => `https://${t.addr}:${t.port}`;
 
 export class SettingsStore {
-  constructor(private readonly platform: Platform) {}
+  constructor(private readonly platform: Platform, private readonly retryMs = 1000) {}
 
+  // Never fails: a PC that cannot read its settings would stay on "Starting..." with no button to
+  // get out. A file held for a moment (Windows Defender, the indexer) gets a second try; after
+  // that the PC starts as new and joins the lab again.
   async load(): Promise<DeviceSettings> {
-    const raw = await this.platform.loadSettings();
+    let raw: unknown;
+    try {
+      raw = await this.platform.loadSettings();
+    } catch {
+      await new Promise((r) => setTimeout(r, this.retryMs));
+      raw = await this.platform.loadSettings().catch(() => null);
+    }
     const parsed = DeviceSettings.safeParse(raw);
     return parsed.success ? parsed.data : EMPTY_SETTINGS;
   }

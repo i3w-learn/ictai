@@ -85,6 +85,16 @@ describe('videos that come with the app', () => {
     expect(await library(headers)).toEqual([]);
   });
 
+  it('adds each video once when a new look starts while the last one is still copying a big file', async () => {
+    const { c, admin, library } = await server({ [INTEGERS]: mp4(1), 'G7-Eng-Sci-07Lig02-Light and Shadows-DMV.mp4': mp4(2) });
+    const headers = await admin();
+    // The server looks every 10 s; a big video takes longer than that to copy and check.
+    await Promise.all([c.starter!.sync(), c.starter!.sync(), c.starter!.sync()]);
+    expect(await library(headers)).toHaveLength(2);
+    await c.starter!.sync();
+    expect(await library(headers)).toHaveLength(2);
+  });
+
   it('uses a class that is already there, and leaves out what is not a video or has no class in its name', async () => {
     const { c, admin, library, app, diary } = await server({ [INTEGERS]: mp4(1), 'G6-Mat-Fake video.mp4': Buffer.from('MZ this is a program'), 'holiday.mp4': mp4(3), 'notes.txt': Buffer.from('hello') });
     const headers = await admin();
