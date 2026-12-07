@@ -50,7 +50,8 @@ async function main() {
   // However Node ends (crash included), take llama-server and its memory with it.
   process.on('exit', () => runtime.stop());
   if (config.devAdmin) await c.staffAuth.upsertAccount({ ...config.devAdmin, role: 'super_admin' });
-  await consumeBootstrapAdmin(config.bootstrapAdminFile, c.staffAuth);
+  const bootstrap = await consumeBootstrapAdmin(config.bootstrapAdminFile, c.staffAuth);
+  if (bootstrap !== 'none') log(`admin.bootstrap.${bootstrap}`);
 
   // Videos that came with the app go into the library. The folder is looked at again every few
   // seconds for as long as the server runs: on a new server there is nobody to own the videos until

@@ -61,6 +61,10 @@ Name: "{commonstartup}\{#AppName}"; Filename: "{app}\ict-client.exe"; Check: not
 
 [Run]
 ; Server only: firewall rules on Private networks (spec 7.3), then the Windows service.
+; Each rule is deleted first, so installing again (an upgrade) leaves one rule, not one more each time.
+; On a first install there is nothing to delete; netsh then says so and Setup carries on.
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""ICT App API"""; Flags: runhidden; Check: IsServer
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""ICT App Finder"""; Flags: runhidden; Check: IsServer
 Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""ICT App API"" dir=in action=allow protocol=TCP localport=7700 profile=private"; Flags: runhidden; Check: IsServer
 Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""ICT App Finder"" dir=in action=allow protocol=UDP localport=7701 profile=private"; Flags: runhidden; Check: IsServer
 Filename: "{app}\server\ict-server.exe"; Parameters: "install"; Flags: runhidden waituntilterminated; Check: IsServer
@@ -94,6 +98,25 @@ begin
   Result := RolePage.SelectedValueIndex = 0;
 end;
 
+// This PC already has a school: an upgrade, or a reinstall that kept the data folder.
+// Then the Super Admin already exists, and installing must not touch the account.
+function HasSchoolData: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{commonappdata}\ICT App\server\ict.db'));
+end;
+
+// Forgotten Super Admin password: IT runs ICT-Setup again with /AdminPassword=newpass
+// (and /AdminUser=name if it is not "admin"). Only then does an existing school's account change.
+function ResetAdminAsked: Boolean;
+begin
+  Result := ExpandConstant('{param:AdminPassword|}') <> '';
+end;
+
+function WriteAdminFile: Boolean;
+begin
+  Result := IsServer and ((not HasSchoolData) or ResetAdminAsked);
+end;
+
 function RoleId: String;
 begin
   if RolePage.SelectedValueIndex = 0 then
@@ -124,7 +147,7 @@ end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  Result := (PageID = AdminPage.ID) and not IsServer;
+  Result := (PageID = AdminPage.ID) and not WriteAdminFile;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -153,6 +176,9 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   DataDir: String;
+#ifndef StudentOnly
+  ResetJson: String;
+#endif
   ResultCode: Integer;
 begin
   // ssInstall runs before files are copied and before [Run], so the service sees these files on first start.
@@ -167,13 +193,17 @@ begin
     SaveStringToFile(ExpandConstant('{app}\install-role.txt'), RoleId, False);
 
 #ifndef StudentOnly
-    if IsServer then
+    // One-time file: the server acts on it at its next start and deletes it.
+    // New school: it creates the first Super Admin. Existing school: only with /AdminPassword=,
+    // and then "reset" tells the server to set that password on purpose.
+    if WriteAdminFile then
     begin
-      // One-time file: the server creates the account and deletes it on first start.
       DataDir := ExpandConstant('{commonappdata}\ICT App\server');
       ForceDirectories(DataDir);
+      if HasSchoolData then ResetJson := 'true' else ResetJson := 'false';
       SaveStringToFile(DataDir + '\bootstrap-admin.json',
-        '{"username":"' + JsonEscape(AdminPage.Values[0]) + '","password":"' + JsonEscape(AdminPage.Values[1]) + '"}', False);
+        '{"username":"' + JsonEscape(AdminPage.Values[0]) + '","password":"' + JsonEscape(AdminPage.Values[1]) +
+        '","reset":' + ResetJson + '}', False);
     end;
 #endif
   end;
