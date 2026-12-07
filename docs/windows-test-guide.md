@@ -260,6 +260,26 @@ Without the AI kit the page says that AI is not installed, and nothing else on t
 4. Start → type `Windows Defender Firewall with Advanced Security` → **Inbound Rules**. Check: there is
    exactly **one** `ICT App API` rule and **one** `ICT App Finder` rule.
 
+## Step 7c: Logs sent to us (only with an installer built with the log key)
+
+The Server PC needs internet for this step only. Take it away again afterwards.
+
+1. Give the Server PC internet (a phone hotspot is enough). Restart the `ICTServer` service.
+2. Wait 3 minutes. Open `C:\ProgramData\ICT App\server\log-upload.json` in Notepad.
+
+Check: the file is there and `lastSentAt` is a number, not `null`.
+
+Check (us, in Google Cloud): the bucket `ictai-logs` has a folder named after this school, with
+`events.log` and `ict-server.out.log` inside.
+
+3. Take the internet away. Use the app for a few minutes (sign in, open a video).
+
+Check: everything works as before. `events.log` has no `logs.upload` line.
+
+4. Give the internet back and wait 15 minutes.
+
+Check (us): the lines from step 3 are in the bucket, once, with nothing missing.
+
 ## Step 8: Smart board (when you have one)
 
 1. Connect the Server PC to the board with **HDMI** (picture) and **USB** (touch).

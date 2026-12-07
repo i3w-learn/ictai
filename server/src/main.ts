@@ -4,9 +4,10 @@ import { loadConfig } from './config.js';
 import { fileEventLog } from './core/event-log.js';
 import { createContainer } from './container.js';
 import { LibreOffice } from './modules/content/office.js';
-import { systemClock } from './core/clock.js';
+import { MINUTE, systemClock } from './core/clock.js';
 import { openDb } from './infra/db/index.js';
 import { acquireSingleInstance } from './infra/lock.js';
+import { createLogUploader, schoolFolder } from './infra/log-upload.js';
 import { lanAddresses } from './infra/net/addresses.js';
 import { startBeacon } from './infra/net/beacon.js';
 import { acceptPrivateOnly } from './infra/net/private-only.js';
@@ -69,6 +70,23 @@ async function main() {
   };
   setInterval(() => void addStarters(), 10_000).unref();
   void addStarters();
+
+  // When the school has internet, the logs go to our bucket so we can see what went wrong there.
+  // Most days there is none: then this does nothing. A server built without the key never sends.
+  if (config.logUpload) {
+    const service = config.serviceLogDir ? ['ict-server.out.log', 'ict-server.err.log', 'ict-server.wrapper.log'].map((f) => join(config.serviceLogDir!, f)) : [];
+    createLogUploader({
+      ...config.logUpload,
+      files: [join(config.dataDir, 'events.log'), config.startupLog, join(config.dataDir, 'ai.log'), ...service],
+      stateFile: join(config.dataDir, 'log-upload.json'),
+      folder: () => {
+        const id = c.identity.current();
+        return schoolFolder(id.name, id.serverId);
+      },
+      now: systemClock,
+      log,
+    }).start(15 * MINUTE);
+  }
 
   const { serverId } = c.identity.current();
   const tls = await loadOrCreateTls(config.tlsDir, serverId);

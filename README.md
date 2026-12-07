@@ -179,7 +179,7 @@ Dev data lives in `server/.data/`. `just reset-server` wipes it for a fresh star
 
 ### Logs
 
-The server keeps a diary, `events.log`, next to its database (`server/.data/events.log` in development). It has one plain line per event and never leaves the Server PC. Each line also shows in the server's own terminal.
+The server keeps a diary, `events.log`, next to its database (`server/.data/events.log` in development). It has one plain line per event. Each line also shows in the server's own terminal.
 
 ```bash
 just logs         # watch everything live
@@ -208,6 +208,25 @@ just video-logs   # watch only "Show to class": the show itself and how each stu
 | `show.ink.started` / `show.ink.cleared` | Someone began writing on a clean video / the teacher wiped the writing. Single lines are not logged. |
 
 `behind` is how many seconds that screen is behind the teacher. A diary over 5 MB is put aside as `events.log.1` when the server starts.
+
+### Logs sent to us when a school has internet
+
+A lab has no internet most days, so the logs stay on the Server PC. When the Server PC does get
+internet, the server sends its logs to our Google Cloud bucket `ictai-logs`, so we can see what went
+wrong in a school without going there. The app never waits for this and works the same without it.
+
+- **What is sent:** `events.log`, `startup.log`, `ai.log` from `C:\ProgramData\ICT App\server\`, and
+  the service's own `ict-server.out.log`, `ict-server.err.log`, `ict-server.wrapper.log` from
+  `C:\Program Files\ICT App\server\`. The diary has teacher, student and class names in it.
+- **When:** two minutes after the server starts, then every 15 minutes. Only the new lines go each
+  time. With no internet nothing happens, and everything not yet sent goes on the first try that works.
+- **Where:** one folder per school, `<school name>_<server ID>/<file name>/<date>/`.
+- **The key:** the GitHub secret `ICT_LOG_UPLOAD_KEY` holds the JSON key of a service account that has
+  only "Storage Object Creator" on the bucket: it can add files, not read or delete them. The Windows
+  build writes it into `server.cjs` (as it does with `ICT_CONTENT_KEY`). A build with no secret never
+  sends anything. In development, set `ICT_LOG_UPLOAD_KEY` (and `ICT_LOG_BUCKET` for another bucket).
+- **How far it has got** is kept in `log-upload.json` next to the database. If Google refuses the
+  key, the diary gets one `logs.upload.refused` line.
 
 ## Test
 

@@ -8,6 +8,8 @@
   <workingdirectory>%BASE%</workingdirectory>
   <env name="ICT_DATA_DIR" value="%ProgramData%\ICT App\server" />
   <env name="NODE_ENV" value="production" />
+  <!-- Where this service keeps ict-server.out.log and friends, so the server can send them with its other logs. -->
+  <env name="ICT_SERVICE_LOG_DIR" value="%BASE%" />
   <startmode>Automatic</startmode>
   <delayedAutoStart>false</delayedAutoStart>
   <onfailure action="restart" delay="5 sec" />
