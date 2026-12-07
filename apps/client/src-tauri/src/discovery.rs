@@ -54,12 +54,26 @@ pub async fn discover(app: &str, version: &str, wait: Duration) -> Result<Vec<Fo
     let deadline = Instant::now() + wait;
     let mut found: HashMap<String, Found> = HashMap::new();
     let mut buf = [0u8; 2048];
-    while let Ok(Ok((n, from))) = timeout_at(deadline, sock.recv_from(&mut buf)).await {
-        if let Some(f) = parse_reply(&buf[..n], from) {
-            found.entry(f.server_id.clone()).or_insert(f);
+    loop {
+        match timeout_at(deadline, sock.recv_from(&mut buf)).await {
+            Ok(Ok((n, from))) => {
+                if let Some(f) = parse_reply(&buf[..n], from) {
+                    found.entry(f.server_id.clone()).or_insert(f);
+                }
+            }
+            Ok(Err(e)) if keep_listening(&e) => continue,
+            // Time is up, or the socket really failed.
+            _ => break,
         }
     }
     Ok(found.into_values().collect())
+}
+
+/// On Windows, the ask sent to 127.0.0.1 comes back as "port unreachable" on a lab PC (nothing listens
+/// there), and the socket reports it on the next read as a connection reset. That says nothing about
+/// the server's answer, which may still be on its way, so listening goes on. macOS does not do this.
+fn keep_listening(e: &std::io::Error) -> bool {
+    e.kind() == std::io::ErrorKind::ConnectionReset
 }
 
 fn parse_reply(bytes: &[u8], from: SocketAddr) -> Option<Found> {
@@ -88,6 +102,13 @@ mod tests {
         let f = parse_reply(json, "192.168.1.20:7701".parse().unwrap()).unwrap();
         assert_eq!(f.server_id, "s1");
         assert_eq!(f.from, "192.168.1.20");
+    }
+
+    #[test]
+    fn keeps_listening_after_windows_reports_the_loopback_ask_unanswered() {
+        use std::io::{Error, ErrorKind};
+        assert!(keep_listening(&Error::from(ErrorKind::ConnectionReset)));
+        assert!(!keep_listening(&Error::from(ErrorKind::PermissionDenied)));
     }
 
     #[test]

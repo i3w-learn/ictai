@@ -48,8 +48,17 @@ export class StarterVideos {
     private readonly log: EventLog,
   ) {}
 
+  private running: Promise<boolean> | null = null;
+
   // Adds what is not yet added. True when nothing is left to do, so the caller can stop asking.
-  async sync(): Promise<boolean> {
+  // Only one at a time: the server asks every 10 s, and copying a big video takes longer than that.
+  // A second one started meanwhile would see the same files as not done and add them all again.
+  sync(): Promise<boolean> {
+    this.running ??= this.syncOnce().finally(() => { this.running = null; });
+    return this.running;
+  }
+
+  private async syncOnce(): Promise<boolean> {
     if (!existsSync(this.dir)) return true;
     const done = new Set<string>(existsSync(this.doneFile) ? (JSON.parse(readFileSync(this.doneFile, 'utf8')) as string[]) : []);
     const waiting = readdirSync(this.dir).filter((f) => /\.(mp4|webm|pdf|html?)(\.ictlock)?$/i.test(f) && !done.has(f)).sort();

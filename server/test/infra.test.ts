@@ -180,6 +180,12 @@ describe('lanAddresses', () => {
     });
     expect(out).toEqual(['192.168.1.20', '10.0.0.5']);
   });
+
+  it('keeps 169.254 addresses, for a lab on a plain switch with no router, after the others', () => {
+    const v4 = (address: string) => ({ address, family: 'IPv4', internal: false, netmask: '', mac: '', cidr: null }) as const;
+    expect(lanAddresses({ Ethernet: [v4('169.254.10.7')] })).toEqual(['169.254.10.7']);
+    expect(lanAddresses({ 'Ethernet 2': [v4('169.254.10.7')], Ethernet: [v4('192.168.1.20')] })).toEqual(['192.168.1.20', '169.254.10.7']);
+  });
 });
 
 describe('discovery beacon', () => {

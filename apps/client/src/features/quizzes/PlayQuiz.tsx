@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { quizRoom, type StudentRunState } from '@ict/contracts';
 import { useApp, useLiveState } from '../../app/app-context';
 import { ApiCallError } from '../../core/api-client';
+import { keepTrying } from '../../core/keep-trying';
 import { Hourglass, Medal, type LucideIcon } from 'lucide-react';
 import { Button, Card, Centered, ErrorNote, PageTitle, cn, useAction, useLatest } from '../../ui/ui';
 import { placeOf, teamLook } from './teams';
@@ -23,7 +24,8 @@ export function PlayQuiz({ initial, onExit }: { initial: StudentRunState; onExit
   const answer = useAction(async (choice: number) => {
     if (!current) return;
     try {
-      await call('POST /api/v1/quiz-runs/:id/answers', { params: { id: run.runId }, body: { questionIndex: current.index, choice } });
+      // A moment without the network must not lose the answer: it is sent again (the server keeps the first).
+      await keepTrying(() => call('POST /api/v1/quiz-runs/:id/answers', { params: { id: run.runId }, body: { questionIndex: current.index, choice } }));
     } catch (e) {
       // Time ran out, the quiz ended, or we finished elsewhere: show what the server says now.
       if (!(e instanceof ApiCallError && e.status === 409)) throw e;

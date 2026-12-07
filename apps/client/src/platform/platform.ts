@@ -89,7 +89,7 @@ export interface BoardWindow {
   onClosed(listener: () => void): () => void;
 }
 
-export type PlatformErrorKind = 'network' | 'pin-mismatch' | 'bad-input' | 'storage' | 'internal';
+export type PlatformErrorKind = 'network' | 'unreachable' | 'pin-mismatch' | 'bad-input' | 'storage' | 'internal';
 
 export class PlatformError extends Error {
   constructor(

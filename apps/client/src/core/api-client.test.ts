@@ -16,7 +16,7 @@ function fakePlatform(opts: { up: Record<string, (r: RawRequest) => RawResponse>
       calls.push(`${r.method} ${r.baseUrl}${r.path}`);
       const host = new URL(r.baseUrl).hostname;
       const handler = opts.up[host];
-      if (!handler) throw new PlatformError('network', 'unreachable');
+      if (!handler) throw new PlatformError('unreachable', 'connection refused');
       return handler(r);
     },
     probe: async () => ({ certFp: 'AA', health: HEALTH }),
@@ -85,6 +85,46 @@ describe('ApiClient', () => {
     const { platform } = fakePlatform({ up: { '10.0.0.9': () => ({ status: 200, body: other }) }, found: [found] });
     const { api } = client(platform, saved);
     await expect(api.call('GET /health')).rejects.toMatchObject({ code: 'SERVER_UNREACHABLE' });
+  });
+
+  it('does not say a change again when the server may already have it, but does say it again when it never got there', async () => {
+    const found: FoundServer = { serverId: 'srv-1', schoolId: null, name: 'Lab', addrs: ['192.168.1.20'], port: 7700, certFp: 'AA', from: '192.168.1.20' };
+    let posts = 0;
+    const { platform } = fakePlatform({ up: { '192.168.1.20': () => ({ status: 200, body: HEALTH }) }, found: [found] });
+    const request = platform.request;
+    // The server is busy: the next ask gets no answer in time (its check that it is still there does).
+    let failNext = true;
+    platform.request = async (r) => {
+      if (r.method === 'POST') posts++;
+      if (failNext) { failNext = false; throw new PlatformError('network', 'timed out'); }
+      return request(r);
+    };
+    const { api } = client(platform, saved);
+    await expect(api.call('POST /api/v1/auth/logout', {})).rejects.toMatchObject({ code: 'SERVER_UNREACHABLE' });
+    expect(posts).toBe(1);
+
+    failNext = true;
+    await expect(api.call('GET /health')).resolves.toEqual(HEALTH);
+
+    // A quiz answer is safe to say again: the server keeps the first.
+    failNext = true;
+    const before = posts;
+    platform.request = async (r) => {
+      if (r.method === 'POST') posts++;
+      if (failNext) { failNext = false; throw new PlatformError('network', 'timed out'); }
+      return r.method === 'POST' ? { status: 200, body: { accepted: true } } : request(r);
+    };
+    await expect(api.call('POST /api/v1/quiz-runs/:id/answers', { params: { id: 'r1' }, body: { questionIndex: 0, choice: 1 } })).resolves.toEqual({ accepted: true });
+    expect(posts - before).toBe(2);
+    posts = 1;
+
+    platform.request = async (r) => {
+      if (r.method !== 'POST') return request(r);
+      if (++posts === 2) throw new PlatformError('unreachable', 'connection refused');
+      return { status: 204, body: null };
+    };
+    await expect(api.call('POST /api/v1/auth/logout', {})).resolves.toBeUndefined();
+    expect(posts).toBe(3);
   });
 
   it('never retries elsewhere after a certificate mismatch', async () => {
