@@ -27,7 +27,7 @@ export interface Spawner {
   spawn(bin: string, args: string[]): ChildLike;
 }
 
-// Real spawner: llama-server's own output goes to ai.log next to the model.
+// Real spawner: llama-server's own output goes to ai.log in the server's data folder.
 export const nodeSpawner = (logFile: string): Spawner => ({
   spawn(bin, args) {
     const log = openSync(logFile, 'a');
@@ -113,7 +113,7 @@ export class AiRuntime {
       this.child = child;
       if (child.pid) this.setPriority(child.pid, constants.priority.PRIORITY_LOW);
     }
-    // A 33 GB model takes a while to load; /health answers 503 until it is ready.
+    // A 27 GB model takes a while to load; /health answers 503 until it is ready.
     const deadline = Date.now() + this.timing.maxWaitMs;
     while (Date.now() < deadline) {
       if (!this.child) throw new Error('llama-server exited while starting');

@@ -1,0 +1,7 @@
+{
+  "name": "Gemma 4 26B",
+  "file": "gemma-4-26B-A4B-it-Q8_0.gguf",
+  "sha256": "5f7cbd0f4564e84342fc34321a09acb54b1a3da9215124e5bf444baa6dda152c",
+  "ctx": 16384,
+  "reasoning": "on"
+}

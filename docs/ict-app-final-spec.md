@@ -557,7 +557,7 @@ Each pick is explained in plain words. They're chosen so the whole system instal
 | Local app storage (cache, outbox) | **SQLite** (`sqflite_common_ffi` on Windows, `sqflite` on Android) | The outbox survives crashes and power cuts |
 | Student PC lock-down | Flutter app in kiosk mode + a small Windows helper for lock/blank and launching quick apps | Blocks other apps during lessons |
 | Local AI runtime | **llama.cpp** (`llama-server`) on localhost | Runs small models on plain CPUs, uses a GPU if there is one |
-| Models to benchmark | LLM: **Gemma 4 31B-it, 8-bit GGUF** (Google, Apache-2.0; main pick, on the 128 GB school server), **Gemma 4 26B-A4B** if 31B is too slow, **Qwen 3.6** (Apache-2.0) as the backup. Embeddings: **multilingual-e5-small** or **bge-m3** (MIT). Translation: **IndicTrans2** (MIT). | Licences allow government and commercial use; good with Indian languages |
+| Models to benchmark | LLM: **Gemma 4 26B-A4B-it, 8-bit GGUF** (Google, Apache-2.0; the chosen model, on the 128 GB school server; file `gemma-4-26B-A4B-it-Q8_0.gguf`, 26.9 GB; see `installer/ai-kit/`). Gemma 4 31B-it was the first pick and was dropped: it is heavier and was never tested at 8-bit. **Qwen 3.6** (Apache-2.0) as the backup. Embeddings: **multilingual-e5-small** or **bge-m3** (MIT). Translation: **IndicTrans2** (MIT). | Licences allow government and commercial use; good with Indian languages |
 | Installer | **Inno Setup**, code-signed; Android APK signed | One Windows installer with a Server / Student PC / Board choice |
 | Cloud server | TypeScript + Fastify + **PostgreSQL** | Same language as the school server |
 | Cloud files | S3-compatible storage + CDN | Content, builds and models |
