@@ -46,7 +46,7 @@ export class ApiClient {
     const { body, query, params } = input as { body?: unknown; query?: Record<string, string>; params?: Record<string, string> };
     const path = buildPath(pattern, params, query);
 
-    const res = await this.send({ method, path, body: ep.body ? checked(ep.body, body ?? {}) : undefined, token, timeoutMs: ep.slow ? SLOW_CALL_MS : undefined });
+    const res = await this.send({ method, path, body: ep.body ? checked(ep.body, body ?? {}) : undefined, token, timeoutMs: ep.slow ? SLOW_CALL_MS : undefined, safeToRepeat: ep.safeToRepeat });
     if (res.status >= 400) {
       const err = ApiError.safeParse(res.body);
       throw new ApiCallError(res.status, err.success ? err.data.code : 'UNKNOWN', err.success ? err.data.message : `Server error ${res.status}`);
@@ -65,16 +65,22 @@ export class ApiClient {
     void this.platform.keepAlive?.(req, everyMs)?.catch(() => undefined);
   }
 
-  private async send(r: { method: string; path: string; body?: unknown; token?: string; timeoutMs?: number }) {
+  private async send({ safeToRepeat, ...r }: { method: string; path: string; body?: unknown; token?: string; timeoutMs?: number; safeToRepeat?: boolean }) {
     const target = this.target.get();
     if (!target) throw new ApiCallError(0, 'NO_SERVER', tk('This device is not connected to a server yet.'));
     try {
       return await this.platform.request({ ...r, baseUrl: baseUrl(target), certFp: target.certFp });
     } catch (e) {
-      if (!(e instanceof PlatformError) || e.kind !== 'network') throw e;
+      if (!(e instanceof PlatformError) || (e.kind !== 'network' && e.kind !== 'unreachable')) throw e;
+      const unreachable = () => new ApiCallError(0, 'SERVER_UNREACHABLE', tk('Cannot reach the school server. Check the network cable or Wi-Fi. If the server PC was reinstalled, click Change server.'));
       const moved = await this.locator.relocate(target);
-      if (!moved) throw new ApiCallError(0, 'SERVER_UNREACHABLE', tk('Cannot reach the school server. Check the network cable or Wi-Fi. If the server PC was reinstalled, click Change server.'));
+      if (!moved) throw unreachable();
       this.target.set(moved);
+      // Said again only when that cannot do a thing twice: the server never got it, it only reads, or
+      // the API table marks it safe to repeat (a quiz answer: the server keeps the first).
+      // A change with no answer in time (a busy server) may already be done: sending it again would
+      // join the lab twice, save a note twice or start a second show.
+      if (e.kind !== 'unreachable' && r.method !== 'GET' && !safeToRepeat) throw unreachable();
       return this.platform.request({ ...r, baseUrl: baseUrl(moved), certFp: moved.certFp });
     }
   }

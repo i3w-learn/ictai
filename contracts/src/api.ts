@@ -45,6 +45,9 @@ export interface Endpoint {
   response?: ZodType;
   // The answer can take minutes, not seconds; the app waits SLOW_CALL_MS for it.
   slow?: boolean;
+  // Saying it twice does no harm (the server keeps the first), so the app says it again when the
+  // server did not answer in time. Other changes are not said again: they might happen twice.
+  safeToRepeat?: boolean;
 }
 
 const pub: Access = { kind: 'public' };
@@ -113,7 +116,7 @@ export const API = {
   'POST /api/v1/quiz-runs/:id/retry': { summary: 'Practice only: start another try; the best finished try is kept', access: student, params: IdParams, status: 200, response: StudentRunState },
   'POST /api/v1/quiz-runs/:id/join': { summary: "Student joins a run opened for their class", access: student, params: IdParams, status: 200, response: StudentRunState },
   'GET /api/v1/quiz-runs/:id/play': { summary: "The student's view of a run", access: student, params: IdParams, status: 200, response: StudentRunState },
-  'POST /api/v1/quiz-runs/:id/answers': { summary: 'Answer one question; the first answer counts', access: student, params: IdParams, body: SubmitAnswer, status: 200, response: AnswerResult },
+  'POST /api/v1/quiz-runs/:id/answers': { summary: 'Answer one question; the first answer counts', access: student, params: IdParams, body: SubmitAnswer, status: 200, response: AnswerResult, safeToRepeat: true },
   'POST /api/v1/quiz-runs/:id/finish': { summary: 'Student is done; returns their score', access: student, params: IdParams, status: 200, response: StudentRunState },
 
   'GET /api/v1/ai/status': { summary: 'Is the AI installed and ready, and how many requests wait', access: staff('ai.teacher'), status: 200, response: AiStatus },
