@@ -90,6 +90,18 @@ describe('staff management (Super Admin)', () => {
     expect((await me(token)).statusCode).toBe(401);
   });
 
+  it("lets a new teacher take a deleted teacher's username", async () => {
+    const { app, admin, add, login } = await withAdmin();
+    const { id } = (await add()).json();
+    expect((await app.inject({ method: 'DELETE', url: `/api/v1/staff/${id}`, headers: admin })).statusCode).toBe(204);
+    const again = await add();
+    expect(again.statusCode).toBe(201);
+    expect(again.json().id).not.toBe(id);
+    expect(await login('priya', 'priya-pass')).toEqual(expect.any(String));
+    const list = (await app.inject({ method: 'GET', url: '/api/v1/staff', headers: admin })).json();
+    expect(list.filter((s: { username: string }) => s.username === 'priya')).toHaveLength(1);
+  });
+
   it('cannot touch a super admin', async () => {
     const { app, admin } = await withAdmin();
     const list = (await app.inject({ method: 'GET', url: '/api/v1/staff', headers: admin })).json();

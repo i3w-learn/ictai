@@ -109,6 +109,12 @@ export class StudentAdminService {
     if (fromClassId === toClassId) throw new AppError(400, 'BAD_REQUEST', 'Pick a different class to move the students into.');
     const target = new Map(this.classes.listSections(toClassId).map((x) => [x.name.toLowerCase(), x.id]));
     const sectionMap = new Map(this.classes.listSections(fromClassId).map((x) => [x.id, target.get(x.name.toLowerCase()) ?? null]));
+    // Refuse the whole move if any student is already in the new class with the same name and roll
+    // number: two such students could not sign in, and the move is all or nothing.
+    const clash = this.students.listByClass(fromClassId).filter((st) => this.students.findDuplicate(st.name, toClassId, st.rollNo)).map((st) => st.name);
+    if (clash.length > 0) {
+      throw new AppError(409, 'ALREADY_EXISTS', `No one was moved. Already in the new class with the same roll number: ${clash.join(', ')}. Change their roll number first.`);
+    }
     const moved = this.students.moveClass(fromClassId, toClassId, sectionMap, this.now());
     this.audit.record({ kind: 'staff', id: actor.userId }, 'class.promote', fromClassId, { toClassId, moved });
     return { moved };

@@ -47,6 +47,14 @@ describe('School settings', () => {
     expect(renamed).toEqual([{ id: first.id, name: 'Lab 1', start: '09:05', end: '09:40' }]);
   });
 
+  it('refuses two periods with the same id instead of dropping one', async () => {
+    const { inject, admin, base } = await setup();
+    const first = (await inject('PUT', '/api/v1/settings', admin, { ...base, periods: [{ name: 'Period 1', start: '09:00', end: '09:40' }] })).json().periods[0];
+    const res = await inject('PUT', '/api/v1/settings', admin, { ...base, periods: [first, { ...first, name: 'Period 2', start: '10:00', end: '10:40' }] });
+    expect(res.statusCode).toBe(400);
+    expect((await inject('GET', '/api/v1/settings', admin)).json().periods).toEqual([first]);
+  });
+
   it('lets only the Super Admin change them', async () => {
     const { inject, admin, teacher, base, student } = await setup();
     expect((await inject('PUT', '/api/v1/settings', teacher, base)).statusCode).toBe(403);

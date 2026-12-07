@@ -120,4 +120,13 @@ describe('Attendance', () => {
     const log = (await inject('GET', '/api/v1/audit', admin)).json();
     expect(log[0]).toMatchObject({ action: 'attendance.mark', targetName: 'Asha', detail: { date: today(), present: false } });
   });
+
+  it('refuses a day that is not on the calendar', async () => {
+    const { inject, admin, c7, asha, mark } = await school();
+    for (const date of ['2026-02-31', '2026-13-01', '0000-99-99']) {
+      expect((await mark(admin, asha, { date, present: true })).statusCode).toBe(400);
+      expect((await inject('GET', `/api/v1/attendance?classId=${c7.id}&date=${date}`, admin)).statusCode).toBe(400);
+    }
+    expect((await mark(admin, asha, { date: '2024-02-29', present: true })).statusCode).toBe(200);
+  });
 });

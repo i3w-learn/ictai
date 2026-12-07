@@ -179,4 +179,12 @@ describe('Polls', () => {
     expect((await other.next('state')).p).toBeNull();
     for (const s of [student, teacher, other]) s.ws.terminate();
   });
+
+  it("keeps a teacher's own polls in the list when other classes have many newer ones", async () => {
+    const { admin, ravi, c7, c8, ask, choice, list } = await school();
+    const mine = (await ask(ravi, choice(c7.id, 'Ravi asks'))).json();
+    for (let i = 0; i < 31; i++) await ask(admin, choice(c8.id, `Class 8 poll ${i}`));
+    expect((await list(ravi)).map((p: { id: string }) => p.id)).toEqual([mine.id]);
+    expect(await list(admin)).toHaveLength(30);
+  });
 });

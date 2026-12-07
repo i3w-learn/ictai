@@ -25,10 +25,12 @@ export class PollRepository {
   }
 
   // Newest first. For one class, or for every class.
-  list(classId: string | undefined, limit: number): Poll[] {
-    const rows = (classId
-      ? this.db.prepare(`${SELECT} WHERE p.class_id = ? ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?`).all(classId, limit)
-      : this.db.prepare(`${SELECT} ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?`).all(limit)) as Row[];
+  // classIds: the classes to list from, or null for every class. The newest `limit` polls among those
+  // classes, so a teacher's own polls are never pushed out by newer ones in classes they cannot see.
+  list(classIds: string[] | null, limit: number): Poll[] {
+    if (classIds && classIds.length === 0) return [];
+    const where = classIds ? `WHERE p.class_id IN (${classIds.map(() => '?').join(', ')})` : '';
+    const rows = this.db.prepare(`${SELECT} ${where} ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?`).all(...(classIds ?? []), limit) as Row[];
     return rows.map((r) => this.withCounts(r));
   }
 

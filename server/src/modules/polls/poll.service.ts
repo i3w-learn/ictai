@@ -30,14 +30,14 @@ export class PollService {
       canJoin: (p, classId) => (p.kind === 'student' ? p.classId === classId : p.kind === 'staff' && seesClass(scopeOf(p), classId)),
       // A student gets the open poll with their own answer. Staff get the class's newest poll with its
       // counts, open or just closed.
-      snapshot: (p, classId) => (p.kind === 'staff' ? (this.polls.list(classId, 1)[0] ?? null) : this.openFor(asStudent(p))),
+      snapshot: (p, classId) => (p.kind === 'staff' ? (this.polls.list([classId], 1)[0] ?? null) : this.openFor(asStudent(p))),
     });
   }
 
   list(actor: StaffPrincipal, classId?: string): Poll[] {
     const scope = scopeOf(actor);
     if (classId) checkMyClass(this.classes, scope, classId);
-    return this.polls.list(classId, LIST_LIMIT).filter((p) => seesClass(scope, p.classId));
+    return this.polls.list(classId ? [classId] : scope.classIds, LIST_LIMIT);
   }
 
   ask(actor: StaffPrincipal, input: PollInput): Poll {

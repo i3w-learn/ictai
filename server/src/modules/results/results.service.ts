@@ -44,12 +44,17 @@ export class ResultsService {
     const attempts = this.repo.attempts({ studentId: id }).filter((a) => seesSubject(scope, a.subject));
     const average = averageOf(attempts.map(pct));
 
-    const bySubject = new Map<string, number[]>();
+    // One row per subject whatever the capitals or spaces: "Maths", "maths" and "Maths " are one
+    // subject, as everywhere else (core/scope.ts). The row shows the spelling first met.
+    const bySubject = new Map<string, { subject: string; percents: number[] }>();
     for (const a of attempts) {
-      const key = a.subject ?? 'No subject';
-      bySubject.set(key, [...(bySubject.get(key) ?? []), pct(a)]);
+      const name = a.subject?.trim() || 'No subject';
+      const key = name.toLowerCase();
+      const row = bySubject.get(key) ?? { subject: name, percents: [] };
+      row.percents.push(pct(a));
+      bySubject.set(key, row);
     }
-    const subjects: SubjectRow[] = [...bySubject].map(([subject, percents]) => {
+    const subjects: SubjectRow[] = [...bySubject.values()].map(({ subject, percents }) => {
       const avg = averageOf(percents)!;
       return { subject, attempts: percents.length, average: avg, grade: gradeOf(avg) };
     });

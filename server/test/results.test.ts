@@ -62,6 +62,18 @@ describe('results', () => {
     expect(res.history[0]).toMatchObject({ quizTitle: 'Warm-up', score: 3, totalMarks: 3, percent: 100 });
   });
 
+  it('student page keeps one row for a subject typed with different capitals or spaces', async () => {
+    const { inject, teacher, c7, asha, a, questions } = await withResults('Maths');
+    const quiz = (await inject('POST', '/api/v1/quizzes', teacher, { title: 'Again', classId: c7.id, subject: 'maths ', questions })).json();
+    const run = (await inject('POST', '/api/v1/quiz-runs', teacher, { quizId: quiz.id })).json();
+    await inject('POST', `/api/v1/quiz-runs/${run.runId}/join`, a);
+    await inject('POST', `/api/v1/quiz-runs/${run.runId}/start`, teacher);
+    await inject('POST', `/api/v1/quiz-runs/${run.runId}/answers`, a, { questionIndex: 0, choice: 0 });
+    await inject('POST', `/api/v1/quiz-runs/${run.runId}/end`, teacher);
+    const res = (await inject('GET', `/api/v1/results/students/${asha.id}`, teacher)).json();
+    expect(res.subjects).toEqual([{ subject: 'Maths', attempts: 2, average: 50, grade: expect.any(String) }]);
+  });
+
   it('student page groups a quiz with no subject under "No subject"', async () => {
     const { inject, teacher, asha } = await withResults(null);
     const res = (await inject('GET', `/api/v1/results/students/${asha.id}`, teacher)).json();

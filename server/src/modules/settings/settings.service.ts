@@ -39,6 +39,9 @@ export class SettingsService {
     if (clash) throw new AppError(400, 'BAD_REQUEST', `"${clash[0].name}" and "${clash[1].name}" overlap. Change one of their times.`);
     const names = input.periods.map((p) => p.name.toLowerCase());
     if (new Set(names).size !== names.length) throw new AppError(400, 'BAD_REQUEST', 'Two periods have the same name. Give each its own name.');
+    // Each saved period has its own id. Two with the same id would be saved as one, losing the other.
+    const ids = input.periods.map((p) => p.id).filter((id): id is string => !!id);
+    if (new Set(ids).size !== ids.length) throw new AppError(400, 'BAD_REQUEST', 'Two periods are the same period. Reload the page and try again.');
 
     const before = this.school();
     this.db.transaction(() => {

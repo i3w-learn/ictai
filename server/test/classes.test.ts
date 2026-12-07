@@ -66,6 +66,15 @@ describe('promote a class', () => {
     expect(list.find((s: { id: string }) => s.id === asha.id)).toBeTruthy();
   });
 
+  it('moves no one when a student is already in the new class with the same roll number', async () => {
+    const { app, staff, post, c7, c8 } = await withClass();
+    await post('/api/v1/students', { name: 'asha verma', classId: c8.id, rollNo: '012' });
+    const res = await post(`/api/v1/classes/${c7.id}/promote`, { toClassId: c8.id });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().message).toMatch(/No one was moved.*Asha Verma/);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/students?classId=${c7.id}`, headers: staff })).json()).toHaveLength(2);
+  });
+
   it('refuses to promote a class into itself', async () => {
     const { post, c7 } = await withClass();
     expect((await post(`/api/v1/classes/${c7.id}/promote`, { toClassId: c7.id })).statusCode).toBe(400);

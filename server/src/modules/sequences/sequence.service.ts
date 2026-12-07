@@ -47,6 +47,9 @@ export class SequenceService {
         if (input.type === 'playlist') throw new AppError(400, 'BAD_REQUEST', `${where}: a playlist holds library items only. Use a learning path to add work.`);
         const a = this.work.get(step.refId);
         if (!a || a.classId !== input.classId) throw new AppError(400, 'BAD_REQUEST', `${where}: pick a piece of work set for this class.`);
+        // A path is for the whole class. Work set for one section only could never be handed in by
+        // the others, so their path would never finish.
+        if (a.sectionId) throw new AppError(400, 'BAD_REQUEST', `${where}: this work is for section ${a.sectionName} only. A learning path is for the whole class, so pick work set for the whole class.`);
       }
     }
     const id = randomUUID();
