@@ -45,12 +45,14 @@ export class ResultsService {
     const average = averageOf(attempts.map(pct));
 
     // One row per subject whatever the capitals or spaces: "Maths", "maths" and "Maths " are one
-    // subject, as everywhere else (core/scope.ts). The row shows the spelling first met.
-    const bySubject = new Map<string, { subject: string; percents: number[] }>();
+    // subject, as everywhere else (core/scope.ts). The row keeps the spelling of the oldest quiz,
+    // so a later quiz typed in small letters does not rename the subject.
+    const bySubject = new Map<string, { subject: string; since: number; percents: number[] }>();
     for (const a of attempts) {
       const name = a.subject?.trim() || 'No subject';
       const key = name.toLowerCase();
-      const row = bySubject.get(key) ?? { subject: name, percents: [] };
+      const row = bySubject.get(key) ?? { subject: name, since: a.at, percents: [] };
+      if (a.at < row.since) Object.assign(row, { subject: name, since: a.at });
       row.percents.push(pct(a));
       bySubject.set(key, row);
     }

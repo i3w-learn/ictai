@@ -63,7 +63,8 @@ describe('results', () => {
   });
 
   it('student page keeps one row for a subject typed with different capitals or spaces', async () => {
-    const { inject, teacher, c7, asha, a, questions } = await withResults('Maths');
+    const { inject, teacher, c7, asha, a, questions, clock } = await withResults('Maths');
+    clock.t += 60_000;
     const quiz = (await inject('POST', '/api/v1/quizzes', teacher, { title: 'Again', classId: c7.id, subject: 'maths ', questions })).json();
     const run = (await inject('POST', '/api/v1/quiz-runs', teacher, { quizId: quiz.id })).json();
     await inject('POST', `/api/v1/quiz-runs/${run.runId}/join`, a);
