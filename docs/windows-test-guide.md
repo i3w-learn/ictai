@@ -226,6 +226,8 @@ Check on the Server PC: the bar for that answer grows by one, without pressing a
 
 ## Step 6c: Plan a lesson with AI (only when the AI kit is on the Server PC)
 
+The AI kit is Gemma 4 26B. How to make it and put it on the Server PC is in `installer/ai-kit/README.md`.
+
 1. Server PC: **Today** → **Quizzes** → **Plan a lesson**.
 2. Class 6, a subject, a topic (say `Fractions`), 40 minutes → **Plan the lesson**.
 3. Wait. The first plan after the Server PC starts takes longest, because the AI has to load.

@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { LlamaServerLlm } from '../src/modules/ai/llm-client.js';
 function aiDir(withModel = true) {
   const dir = mkdtempSync(join(tmpdir(), 'ict-ai-'));
   if (withModel) {
-    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ name: 'Gemma 4 31B', file: 'model.gguf', sha256: 'x', ctx: 8192 }));
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ name: 'Gemma 4 26B', file: 'model.gguf', sha256: 'x', ctx: 8192 }));
     writeFileSync(join(dir, 'model.gguf'), 'weights');
     writeFileSync(join(dir, serverBinName), 'bin');
   }
@@ -63,10 +63,30 @@ describe('AI runtime', () => {
     await expect(rt.ensureReady()).rejects.toMatchObject({ code: 'AI_NOT_INSTALLED' });
   });
 
+  // The kit file the school gets (installer/ai-kit/manifest.json) must be one the server accepts.
+  it('accepts the school kit manifest and starts the model it names', async () => {
+    const kit = join(import.meta.dirname, '../../installer/ai-kit/manifest.json');
+    const m = JSON.parse(readFileSync(kit, 'utf8')) as { file: string; sha256: string };
+    const dir = mkdtempSync(join(tmpdir(), 'ict-ai-kit-'));
+    copyFileSync(kit, join(dir, 'manifest.json'));
+    writeFileSync(join(dir, m.file), 'weights');
+    writeFileSync(join(dir, serverBinName), 'bin');
+    const { spawner, children } = fakeSpawner();
+    const { rt } = runtime(dir, healthAfterSpawn(200), spawner);
+    expect(rt.installed()).toEqual({ name: 'Gemma 4 26B' });
+    expect(m.file).toBe('gemma-4-26B-A4B-it-Q8_0.gguf');
+    expect(m.sha256).toMatch(/^[0-9a-f]{64}$/);
+    await rt.ensureReady();
+    const args = children[0]!.args.join(' ');
+    expect(args).toContain(join(dir, m.file));
+    expect(args).toContain('-c 16384');
+    expect(args).toContain('--reasoning on');
+  });
+
   it('starts llama-server on localhost at low priority', async () => {
     const { spawner, children } = fakeSpawner();
     const { rt, setPriority } = runtime(aiDir(), healthAfterSpawn(200), spawner);
-    expect(rt.installed()).toEqual({ name: 'Gemma 4 31B' });
+    expect(rt.installed()).toEqual({ name: 'Gemma 4 26B' });
     await rt.ensureReady();
     const args = children[0]!.args.join(' ');
     expect(args).toContain('--host 127.0.0.1');
